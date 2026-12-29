@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
-import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=9.1';
+import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=10';
 import {mat} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1);
 const ball=new T.SphereGeometry(1,8,6);
@@ -52,7 +52,7 @@ export function createRivalActors(scene,rivals){
  function tick(dt,px,pz){
   for(const s of shops){
    const {a,root,owner}=s,w=a.worker,t=w.task,working=w.phase==='work',visible=Math.hypot(a.x-px,a.z-pz)<43;
-   root.visible=visible;
+   root.position.set(a.x,0,a.z);root.rotation.y=a.rotation;root.visible=visible;
    // Allocate visual actors only for actual simulation customers. No duplicated economic events.
    const ids=new Set(a.customers.map(g=>g.id));
    for(const [id,v] of s.visitors)if(!ids.has(id)){destroyVisitor(v);s.visitors.delete(id)}
@@ -76,9 +76,10 @@ export function createRivalActors(scene,rivals){
     let v=s.visitors.get(g.id);if(!v){v=visitor(root,g.id+(a.id==='dock'?0:100));s.visitors.set(g.id,v)}
     v.rig.root.position.set(g.x,.12,g.z);v.rig.root.rotation.y=g.angle;
     const seated=g.stage==='eat'||g.stage==='sit'||g.stage==='stand',sit=g.stage==='eat'?1:g.stage==='sit'?T.MathUtils.smoothstep(g.timer,0,.8):g.stage==='stand'?1-T.MathUtils.smoothstep(g.timer,0,.8):0;
-    const eating=g.stage==='eat',bite=eating?Math.max(0,Math.sin(g.timer*3.1)):0,carry=g.paid&&!seated&&g.stage!=='leave';
+    const eating=g.stage==='eat'||g.stage==='eatStand',bite=eating?Math.max(0,Math.sin(g.timer*3.1)):0,carry=g.paid&&!seated&&!eating&&g.stage!=='leave';
     poseGuest(v.rig,{time:g.time,walk:g.walk?1:0,sit,eat:eating?1:0,bite,carry:carry?1:0,mood:g.mood});
-    v.handFood.plate.visible=carry||eating&&bite>.45;v.handFood.plate.rotation.x=carry?1.52:0;v.handFood.plate.children[0].visible=carry;
+    v.handFood.plate.visible=carry||g.stage==='eatStand'||eating&&bite>.45;v.handFood.plate.rotation.x=carry?1.52:0;v.handFood.plate.children[0].visible=carry;
+    if(g.stage==='eatStand')v.handFood.food.scale.setScalar(Math.max(.26,1-g.timer/RULES.eatSeconds));
     if(eating&&g.seat>=0){if(!v.meal){const p=seatPosition(g.seat);v.meal=makeBurger(root);v.meal.plate.position.set(p.table.x,.95,p.table.z+(g.seat%2?-.31:.31))}
      v.meal.food.visible=bite<=.45;v.meal.food.scale.setScalar(Math.max(.26,1-g.timer/RULES.eatSeconds));
     }else if(v.meal){v.meal.plate.removeFromParent();v.meal=null}

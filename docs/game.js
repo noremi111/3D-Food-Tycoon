@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=4';
+import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
 import {createKitchenEffects} from './kitchen-effects.js?v=8.2';
 import {createCityLife} from './city-life.js?v=7';
 import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=8.2';
@@ -87,74 +87,133 @@ const storeKey='food-tycoon-browser-v1';
 try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&saved.v===1&&Number.isFinite(saved.cash)&&[1,2,3,4].includes(saved.tier)&&Array.isArray(saved.furniture)){state.cash=Math.max(0,saved.cash);state.tier=saved.tier;state.served=saved.served||0;storedFood=Array(Math.min(3,Math.max(0,Math.floor(Number(saved.storedFood)||0)))).fill('Burger');rebuild();for(const f of saved.furniture)if(prices[f.kind]&&Number.isFinite(f.x)&&Number.isFinite(f.z)){let x=f.x,z=f.z;const radius=f.kind==='table'?.55:.35;const free=(a,b)=>Math.abs(a)<=W()/2-.7&&b>=-1.8&&b<=D()/2-.65&&!isReserved(a,b,radius)&&!furniture.some(o=>Math.hypot(a-o.x,b-o.z)<(o.kind==='table'||f.kind==='table'?.90:.68));if(!free(x,z)){let best=null;for(let a=-W()/2+1;a<=W()/2-1;a+=.5)for(let b=-1.5;b<=D()/2-.65;b+=.5)if(free(a,b)&&(!best||Math.hypot(a-x,b-z)<best.dist))best={a,b,dist:Math.hypot(a-x,b-z)};if(!best){state.cash+=prices[f.kind];continue}x=best.a;z=best.b}furnish(f.kind,x,z,false,Number.isFinite(f.rot)?f.rot:0)}}}catch(e){console.warn(e)}
 function save(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,cash:state.cash,tier:state.tier,served:state.served,storedFood:storedFood.length,furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
 function select(k){if(k&&!buildMode)setBuildMode(true,false);state.selected=k;rotation=0;rebuildGhost(k);$('rotateFurniture').hidden=!k;document.querySelectorAll('[data-buy]').forEach(b=>b.classList.toggle('active',!!k&&b.dataset.buy===k));$('use').textContent=k?'Platzieren':buildMode?'Möbel wählen':'Benutzen';$('use').disabled=buildMode&&!k;if(k)say(names[k]+' auswählen: Ziele auf den Boden im Gästebereich.')}
-let guestSerial=0;
+let guestSerial=0,paidSerial=0;
 function tableFor(c){return furniture.filter(t=>t.kind==='table'&&Math.hypot(t.x-c.x,t.z-c.z)<1.9).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]}
-function guestSeat(){return furniture.find(c=>c.kind==='chair'&&tableFor(c)&&!guests.some(g=>g.seat===c))}
 const queue=()=>guests.filter(g=>g.stage==='queue');
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function spawn(){if(queue().length>=4||guests.length>=12)return;const rig=makeGuest(guestSerial++),group=rig.root;
- const g={group,rig,seat:null,table:null,angle:0,stage:'queue',order:false,patience:100,timer:0,time:0,mood:'neutral',meal:null,handFood:null,entered:false,route:[],routeIndex:0};
+ const g={group,rig,seat:null,table:null,angle:0,stage:'queue',order:false,paid:false,patience:100,timer:0,time:0,mood:'neutral',meal:null,handFood:null,entered:false,route:[],routeIndex:0,waitSpot:null,retry:0};
  group.position.set(0,.12,D()/2+2);scene.add(group);group.traverse(o=>{if(o.isMesh)tag(o,'Gast','guest',g)});guests.push(g);say('Ein neuer Gast stellt sich an der Theke an.')}
-function queueFront(){const g=queue()[0];if(!g||!g.entered)return null;const p=queueSlot(0);return Math.hypot(g.group.position.x-p.x,g.group.position.z-p.z)<.32?g:null}
-function routeToSeat(g){
- const seat=guestSeat();if(!seat)return false;const table=tableFor(seat);if(!table)return false;
- g.seat=seat;g.table=table;g.angle=Math.atan2(table.x-seat.x,table.z-seat.z);g.stage='walk';g.timer=0;
- // Search an indoor half-meter grid, avoiding the fixed counter and furniture.
- const step=.5,origin=g.group.position,goal={x:seat.x,z:seat.z},snap=v=>Math.round(v/step)*step;
- const start={x:snap(origin.x),z:snap(origin.z)},end={x:snap(goal.x),z:snap(goal.z)},key=(x,z)=>x+','+z;
+function queueFront(){const g=queue()[0];if(!g||!g.entered)return null;return distance(g.group.position,queueSlot(0))<.32?g:null}
+function navFree(x,z,seat=null){
+ return Math.abs(x)<W()/2-.38&&z>=-1.5&&z<=D()/2-.36&&!restaurantWalls.some(b=>Math.abs(x-b.x)<b.w/2+.24&&Math.abs(z-b.z)<b.d/2+.24)&&!furniture.some(f=>f!==seat&&Math.abs(x-f.x)<(f.kind==='table'?.54:.28)+.23&&Math.abs(z-f.z)<(f.kind==='table'?.54:.28)+.23);
+}
+function findPath(g,goal,seat=null){
+ const step=.5,snap=v=>Math.round(v/step)*step,key=(x,z)=>x+','+z,origin=g.group.position;
+ const start={x:snap(origin.x),z:snap(origin.z)},end={x:snap(goal.x),z:snap(goal.z)};
+ if(!navFree(end.x,end.z,seat))return null;
  const open=[{...start,c:0,rank:0}],seen=new Map([[key(start.x,start.z),0]]),parents=new Map();let found=null;
- const valid=(x,z)=>Math.abs(x)<W()/2-.37&&z>=-1.5&&z<D()/2-.35&&!restaurantWalls.some(b=>Math.abs(x-b.x)<b.w/2+.24&&Math.abs(z-b.z)<b.d/2+.24)&&!furniture.some(f=>f!==seat&&Math.abs(x-f.x)<(f.kind==='table'?.54:.28)+.23&&Math.abs(z-f.z)<(f.kind==='table'?.54:.28)+.23);
- for(let count=0;open.length&&count<1600;count++){
+ for(let count=0;open.length&&count<1800;count++){
   open.sort((a,b)=>a.rank-b.rank);const cur=open.shift(),k=key(cur.x,cur.z);
   if(k===key(end.x,end.z)){found=cur;break}
-  for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step]]){const x=cur.x+dx,z=cur.z+dz,nk=key(x,z),c=cur.c+1;if(!valid(x,z)||seen.has(nk)&&seen.get(nk)<=c)continue;seen.set(nk,c);parents.set(nk,cur);open.push({x,z,c,rank:c+Math.abs(x-end.x)/step+Math.abs(z-end.z)/step})}
+  for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step]]){
+   const x=cur.x+dx,z=cur.z+dz,nk=key(x,z);if(!navFree(x,z,seat))continue;
+   // Prefer paths away from standing customers without making a busy aisle impassable.
+   const crowd=guests.some(o=>o!==g&&o.stage!=='leave'&&distance(o.group.position,{x,z})<.65)?2.5:0;
+   const c=cur.c+1+crowd;if(seen.has(nk)&&seen.get(nk)<=c)continue;
+   seen.set(nk,c);parents.set(nk,cur);open.push({x,z,c,rank:c+Math.abs(x-end.x)/step+Math.abs(z-end.z)/step});
+  }
  }
- if(!found){g.seat=g.table=null;g.stage='queue';return false}
- const route=[];for(let p=found;key(p.x,p.z)!==key(start.x,start.z);p=parents.get(key(p.x,p.z)))route.unshift({x:p.x,z:p.z});route.push(goal);g.route=route;g.routeIndex=0;return true;
+ if(!found)return null;const route=[];
+ for(let p=found;key(p.x,p.z)!==key(start.x,start.z);p=parents.get(key(p.x,p.z)))route.unshift({x:p.x,z:p.z});
+ if(!route.length||distance(route[route.length-1],goal)>.03)route.push({x:goal.x,z:goal.z});return route;
 }
-function takeOrder(g){if(g.order)return false;g.order=true;g.mood='happy';g.patience=100;if(routeToSeat(g))say('Bestellung: Burger. Der Gast geht zum Sitzplatz.');else say('Bestellung: Burger zum Mitnehmen.');return true}
-function counterAction(){const g=queueFront();if(!g)return say('Warte, bis der nächste Gast an der Theke steht.');if(!g.order){takeOrder(g);return}if(state.held!=='Burger')return say('Dieser Gast wartet auf einen Burger.');state.held='';state.cash+=35;state.served++;kitchen.trigger('serve');g.stage='leave';g.timer=0;g.route=[{x:-1.9,z:.5},{x:-1.9,z:D()/2-.7},{x:0,z:D()/2-.35},{x:0,z:D()/2+3}];g.routeIndex=0;save();say('Burger zum Mitnehmen verkauft! +35 €')}
+function seatPlan(g){
+ const seats=furniture.filter(c=>c.kind==='chair'&&tableFor(c)&&!guests.some(o=>o!==g&&o.seat===c)).sort((a,b)=>distance(a,g.group.position)-distance(b,g.group.position));
+ for(const seat of seats){const path=findPath(g,seat,seat);if(path)return {seat,table:tableFor(seat),path}}
+ return null;
+}
+function waitPlan(g){
+ const tables=furniture.filter(f=>f.kind==='table'),candidates=[];
+ for(let x=Math.ceil((-W()/2+.65)*2)/2;x<=W()/2-.65;x+=.5)for(let z=.5;z<=D()/2-.7;z+=.5){
+  const p={x,z};if(Math.abs(x)<1.05||Math.abs(x+1.9)<.65||!navFree(x,z))continue;
+  if(guests.some(o=>o!==g&&((o.waitSpot&&distance(o.waitSpot,p)<1.10)||distance(o.group.position,p)<.85)))continue;
+  // Leave seats accessible and avoid standing in front of chairs.
+  if(furniture.some(f=>f.kind==='chair'&&distance(f,p)<.90))continue;
+  const nearest=tables.length?Math.min(...tables.map(t=>distance(t,p))):2.4;
+  const crowd=guests.filter(o=>o!==g&&o.waitSpot).reduce((n,o)=>n+Math.max(0,2.1-distance(o.waitSpot,p))*2,0);
+  candidates.push({p,score:Math.abs(nearest-1.35)*1.5+crowd+distance(g.group.position,p)*.25});
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ for(const {p} of candidates.slice(0,36)){const path=findPath(g,p);if(path)return {p,path}}
+ return null;
+}
+function assignSeat(g,plan){g.waitSpot=null;g.seat=plan.seat;g.table=plan.table;g.angle=Math.atan2(g.table.x-g.seat.x,g.table.z-g.seat.z);g.stage='walk';g.timer=0;g.route=plan.path;g.routeIndex=0;}
+function assignWait(g,plan){g.seat=g.table=null;g.waitSpot=plan.p;g.stage='walkWait';g.timer=0;g.route=plan.path;g.routeIndex=0;}
+function takeOrder(g){if(g.order)return;g.order=true;g.mood='happy';g.patience=100;say('Bestellung: Burger. Bitte an der Theke ausgeben.')}
+function counterAction(){
+ const g=queueFront();if(!g)return say('Warte, bis der nächste Gast an der Theke steht.');if(!g.order){takeOrder(g);return}
+ if(state.held!=='Burger')return say('Dieser Gast wartet auf einen Burger.');
+ // Reserve a reachable seat or a separate standing position before charging.
+ const older=guests.some(o=>o.paid&&['walkWait','waiting'].includes(o.stage));
+ const plan=older?null:seatPlan(g),wait=plan?null:waitPlan(g);
+ if(!plan&&!wait)return say('Gästebereich voll. Warte auf einen freien Platz.');
+ state.held='';state.cash+=35;state.served++;kitchen.trigger('serve');g.paid=true;g.paidAt=paidSerial++;g.mood='happy';
+ const hand=g.rig.arms[0].fore;g.handFood=makeBurger(hand);g.handFood.plate.position.set(0,-.245,.04);g.handFood.plate.scale.setScalar(.85);g.handFood.plate.rotation.x=1.52;
+ if(plan)assignSeat(g,plan);else assignWait(g,wait);
+ save();say(plan?'Burger verkauft! +35 € – der Gast sucht seinen Sitzplatz.':'Burger verkauft! +35 € – der Gast wartet auf einen freien Tisch.');
+}
+function startEating(g){
+ if(!g.paid||!g.table)return;g.stage='eat';g.timer=0;g.mood='happy';
+ const dx=g.seat.x-g.table.x,dz=g.seat.z-g.table.z,l=Math.max(.001,Math.hypot(dx,dz)),offset=.30/Math.max(Math.abs(dx/l),Math.abs(dz/l),.001);
+ g.meal=makeBurger(scene);g.meal.plate.position.set(g.table.x+dx/l*offset,.975,g.table.z+dz/l*offset);
+ if(g.handFood){g.handFood.plate.rotation.x=0;g.handFood.plate.scale.setScalar(.68);g.handFood.plate.children[0].visible=false;g.handFood.plate.visible=false}
+}
 function remove(g){scene.remove(g.group);if(g.meal)scene.remove(g.meal.plate);guests.splice(guests.indexOf(g),1)}
-function deliver(g){if(!g.order||g.stage!=='seated'||state.held!=='Burger')return false;
- kitchen.trigger('serve');state.held='';state.cash+=35;state.served++;g.stage='eat';g.timer=0;g.mood='happy';
- const dx=g.seat.x-g.table.x,dz=g.seat.z-g.table.z,l=Math.max(.001,Math.hypot(dx,dz));
- // Plate is anchored to the table top, toward the seated guest.
- const distance=.30/Math.max(Math.abs(dx/l),Math.abs(dz/l),.001);
- g.meal=makeBurger(scene);g.meal.plate.position.set(g.table.x+dx/l*distance,.975,g.table.z+dz/l*distance);
- // A second prop is used only while taking a bite; the plate stays on the table.
- const hand=g.rig.arms[0].fore;g.handFood=makeBurger(hand);g.handFood.plate.position.set(0,-.245,.04);g.handFood.plate.scale.setScalar(.68);g.handFood.plate.children[0].visible=false;g.handFood.plate.visible=false;
- save();say('Burger serviert! +35 € – der Gast isst jetzt.');return true}
-function goOut(g,mood){g.stage='stand';g.timer=0;g.mood=mood;if(g.meal)g.meal.food.visible=false;if(g.handFood)g.handFood.plate.visible=false;}
+function beginLeave(g){
+ const path=findPath(g,{x:0,z:D()/2-.5},g.seat);
+ g.seat=g.table=null;g.waitSpot=null;g.stage='leave';g.timer=0;
+ g.route=[...(path||[{x:-1.9,z:D()/2-.7},{x:0,z:D()/2-.5}]),{x:0,z:D()/2+3}];g.routeIndex=0;
+}
+function goOut(g){g.stage='stand';g.timer=0;g.mood='happy';if(g.meal)g.meal.food.visible=false;if(g.handFood)g.handFood.plate.visible=false;}
 function turnGuest(g,angle,dt){let a=g.group.rotation.y;let diff=Math.atan2(Math.sin(angle-a),Math.cos(angle-a));g.group.rotation.y=a+diff*Math.min(1,dt*10)}
+function walkToward(g,p,dt){
+ const dx=p.x-g.group.position.x,dz=p.z-g.group.position.z,l=Math.hypot(dx,dz);if(l<.09)return false;
+ turnGuest(g,Math.atan2(dx,dz),dt);const step=Math.min(l,dt*1.35);g.group.position.x+=dx/l*step;g.group.position.z+=dz/l*step;return true;
+}
+let waitClock=0;
+function updateWaiting(dt){
+ waitClock-=dt;if(waitClock>0)return;waitClock=.9;
+ const waiting=guests.filter(g=>g.paid&&['walkWait','waiting'].includes(g.stage)).sort((a,b)=>a.paidAt-b.paidAt);
+ for(const g of waiting){const plan=seatPlan(g);if(plan){assignSeat(g,plan);say('Ein wartender Gast hat einen Sitzplatz gefunden.');}}
+}
 function advanceGuest(g,dt){
  g.time+=dt;g.timer+=dt;let walk=0,sit=0,eat=0,bite=0;
- if(['queue','walk','seated','sit'].includes(g.stage)){g.patience-=dt;if(g.patience<20)g.mood='upset';if(g.patience<=0){if(g.stage==='walk'||g.stage==='queue'){g.stage='leave';g.route=[{x:0,z:D()/2-.7},{x:0,z:D()/2+3}];g.routeIndex=0}else goOut(g,'upset');say('Ein Gast hat zu lange gewartet.')}}
+ // Only unpaid guests can abandon their order. Paid customers stay until they have eaten.
+ if(g.stage==='queue'){g.patience-=dt;if(g.patience<20)g.mood='upset';if(g.patience<=0){beginLeave(g);say('Ein Gast hat zu lange an der Theke gewartet.')}}
  if(g.stage==='queue'){
- const q=queueSlot(queue().indexOf(g));let p=g.entered?q:{x:0,z:D()/2-.35};let dx=p.x-g.group.position.x,dz=p.z-g.group.position.z,l=Math.hypot(dx,dz);if(l<.10){g.entered=true;turnGuest(g,Math.PI,dt)}else{walk=1;turnGuest(g,Math.atan2(dx,dz),dt);const step=Math.min(l,dt*1.35);g.group.position.x+=dx/l*step;g.group.position.z+=dz/l*step}
- }else if(g.stage==='walk'||g.stage==='leave'){
- const p=g.route[g.routeIndex],dx=p.x-g.group.position.x,dz=p.z-g.group.position.z,l=Math.hypot(dx,dz);
- if(l<.09){g.routeIndex++;if(g.routeIndex===g.route.length){if(g.stage==='leave'){remove(g);return}g.stage='sit';g.timer=0}}
- else{walk=1;turnGuest(g,Math.atan2(dx,dz),dt);const step=Math.min(l,dt*1.35);g.group.position.x+=dx/l*step;g.group.position.z+=dz/l*step}
- }else if(g.stage==='sit'){turnGuest(g,g.angle,dt);sit=T.MathUtils.smoothstep(g.timer,0,.8);if(g.timer>=.8){g.stage='seated';g.timer=0}}
- else if(g.stage==='seated'){sit=1;turnGuest(g,g.angle,dt)}
- else if(g.stage==='eat'){sit=1;eat=1;turnGuest(g,g.angle,dt);bite=Math.max(0,Math.sin(g.timer*3.1));if(g.handFood)g.handFood.plate.visible=bite>.45;if(g.meal){g.meal.food.visible=bite<=.45;g.meal.food.scale.setScalar(Math.max(.26,1-g.timer/12))}if(g.timer>=12){goOut(g,'happy')}}
- else if(g.stage==='stand'){sit=1-T.MathUtils.smoothstep(g.timer,0,.8);if(g.timer>=.8){if(g.meal){scene.remove(g.meal.plate);g.meal=null}g.stage='leave';g.route=[{x:0,z:D()/2-.7},{x:0,z:D()/2+3}];g.routeIndex=0;g.timer=0}}
- poseGuest(g.rig,{time:g.time,walk,sit,eat,mood:g.mood,bite});
+ const index=queue().indexOf(g),q=queueSlot(index),p=g.entered?q:{x:0,z:D()/2-.35};
+ const prev=queue()[index-1];const blocked=prev&&distance(prev.group.position,g.group.position)<.77&&prev.group.position.z<g.group.position.z;
+ if(!blocked&&walkToward(g,p,dt))walk=1;else if(distance(g.group.position,p)<.10){g.entered=true;turnGuest(g,Math.PI,dt)}
+ }else if(['walk','walkWait','leave'].includes(g.stage)){
+ const p=g.route[g.routeIndex];if(p&&walkToward(g,p,dt))walk=1;else{
+  g.routeIndex++;if(g.routeIndex>=g.route.length){if(g.stage==='leave'){remove(g);return}if(g.stage==='walkWait'){g.stage='waiting';g.timer=0}else{g.stage='sit';g.timer=0}}
+ }
+ }else if(g.stage==='waiting'){
+  const t=furniture.filter(f=>f.kind==='table').sort((a,b)=>distance(a,g.group.position)-distance(b,g.group.position))[0];
+  if(t)turnGuest(g,Math.atan2(t.x-g.group.position.x,t.z-g.group.position.z),dt);
+ }else if(g.stage==='sit'){turnGuest(g,g.angle,dt);sit=T.MathUtils.smoothstep(g.timer,0,.8);if(g.timer>=.8){sit=1;startEating(g)}}
+ else if(g.stage==='eat'){sit=1;eat=1;turnGuest(g,g.angle,dt);bite=Math.max(0,Math.sin(g.timer*3.1));if(g.handFood)g.handFood.plate.visible=bite>.45;if(g.meal){g.meal.food.visible=bite<=.45;g.meal.food.scale.setScalar(Math.max(.26,1-g.timer/12))}if(g.timer>=12)goOut(g)}
+ else if(g.stage==='stand'){sit=1-T.MathUtils.smoothstep(g.timer,0,.8);if(g.timer>=.8){if(g.meal){scene.remove(g.meal.plate);g.meal=null}beginLeave(g)}}
+ const carry=g.paid&&['walk','walkWait','waiting','sit'].includes(g.stage)?1:0;
+ if(carry&&g.handFood)g.handFood.plate.visible=true;
+ poseGuest(g.rig,{time:g.time,walk,sit,eat,mood:g.mood,bite,carry});
 }
 const ray=new T.Raycaster(),center=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.13),point=new T.Vector3();
 const marker=new T.Mesh(new T.RingGeometry(.35,.47,24),new T.MeshBasicMaterial({color:0x9effa2,side:T.DoubleSide,depthTest:false}));marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=5;scene.add(marker);
 function target(){ray.setFromCamera(center,camera);ray.far=4;const hits=ray.intersectObjects([shell,...guests.map(g=>g.group),...furniture.map(f=>f.group)],true);for(const h of hits){let o=h.object,visible=true;for(let p=o;p;p=p.parent)if(!p.visible){visible=false;break}if(visible&&!o.isSprite)return o.userData}return undefined}
 function placement(allowInvalid=false){ray.setFromCamera(center,camera);if(!ray.ray.intersectPlane(plane,point)||camera.position.distanceTo(point)>5)return null;let x=Math.round(point.x*2)/2,z=Math.round(point.z*2)/2;
- const valid=Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&!isReserved(x,z,state.selected==='table'?.55:.35)&&Math.hypot(x-px,z-pz)>=.85&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
+ const valid=Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&!isReserved(x,z,state.selected==='table'?.55:.35)&&Math.hypot(x-px,z-pz)>=.85&&!guests.some(g=>distance(g.group.position,{x,z})<.85||(g.waitSpot&&distance(g.waitSpot,{x,z})<.85))&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
  return valid||allowInvalid?{x,z,valid}:null}
 function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wähle zuerst ein Möbelstück.');if(state.selected){const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.');return}
  let t=target();if(!t?.type)return say('Ziele auf einen Gast oder ein Küchengerät.');
  if(t.type==='rack'){if(state.held==='Burger'&&storedFood.length<3){storedFood.push('Burger');state.held='';kitchen.trigger('serve');refreshRack();save();return say('Burger abgelegt. '+storedFood.length+'/3')}if(!state.held&&storedFood.length){storedFood.pop();state.held='Burger';kitchen.trigger('pickup');refreshRack();save();return say('Burger von der Ablage aufgenommen.')}return say(state.held==='Zutaten'?'Hier können nur fertige Burger abgelegt werden.':storedFood.length===3?'Ablage voll.':'Ablage: '+storedFood.length+'/3 Burger.')}
  if(t.type==='counter'&&['Bedienungstheke','Serviertheke'].includes(t.label))return counterAction();
- if(t.type==='guest'){let g=t.ref;if(g.stage==='queue'){if(g!==queueFront())return say('Bediene zuerst den vordersten Gast.');return counterAction()}if(g.stage==='eat')return say('Der Gast genießt sein Essen.');if(g.stage!=='seated')return say('Der Gast setzt sich zuerst hin.');if(!g.order){say('Bestellungen werden an der Theke aufgenommen.')}else if(!deliver(g))say('Dieser Gast wartet auf einen Burger.');return}
- if(t.type==='furniture'&&t.ref.kind==='table'&&state.held==='Burger'){const g=guests.find(g=>g.table===t.ref&&g.stage==='seated'&&g.order);if(g&&deliver(g))return;say('An diesem Tisch wartet keine Burger-Bestellung.');return}
+ if(t.type==='guest'){let g=t.ref;if(g.stage==='queue'){if(g!==queueFront())return say('Bediene zuerst den vordersten Gast.');return counterAction()}if(g.stage==='eat')return say('Der Gast genießt sein Essen.');if(['walkWait','waiting'].includes(g.stage))return say('Der Gast wartet mit seinem Burger auf einen Sitzplatz.');return say('Dieser Gast hat bereits bezahlt.');}
+ if(t.type==='furniture'&&t.ref.kind==='table')return say('Die Gäste bringen ihre Burger selbst zum Tisch.');
  if(t.type==='fridge'){if(state.held||state.cash<5)return say('Hände voll oder zu wenig Geld.');kitchen.trigger('fridge');state.cash-=5;state.held='Zutaten';save();say('Zutaten geholt. Gehe zum Grill.')}
- else if(t.type==='grill'){if(state.held==='Zutaten'&&!state.ready&&!state.cook){kitchen.trigger('grill');state.held='';state.cook=5;say('Burger wird gebraten…')}else if(state.ready&&!state.held){kitchen.trigger('pickup');state.held='Burger';state.ready=false;say('Burger fertig. Serviere ihn dem Gast.')}else say('Grill: Zutaten benötigt oder noch in Arbeit.')}
- else say('Serviere direkt beim Gast.');
+ else if(t.type==='grill'){if(state.held==='Zutaten'&&!state.ready&&!state.cook){kitchen.trigger('grill');state.held='';state.cook=5;say('Burger wird gebraten…')}else if(state.ready&&!state.held){kitchen.trigger('pickup');state.held='Burger';state.ready=false;say('Burger fertig. Gib ihn an der Theke aus.')}else say('Grill: Zutaten benötigt oder noch in Arbeit.')}
+ else say('Gib Burger an der Bedienungstheke aus.');
 }
 function expand(){if(menuOpen||!buildMode)return;if(state.tier===4)return say('Größte Restaurantstufe erreicht.');const cost=state.tier*200;if(state.cash<cost)return say('Ausbau kostet '+cost+' €.');state.cash-=cost;state.tier++;rebuild();for(const g of guests)if(g.stage==='queue')g.entered=true;save();say('Restaurant erfolgreich erweitert!')}
 function collision(x,z){if(Math.abs(x)>53.5||Math.abs(z)>58)return true;const r=.28;return [...walls,...restaurantWalls,...furniture.map(f=>({x:f.x,z:f.z,w:f.kind==='table'?1.08:.56,d:f.kind==='table'?1.08:.56}))].some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)}
@@ -219,10 +278,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
  camera.position.set(px,1.74,pz);camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();
  if(state.cook>0){state.cook=Math.max(0,state.cook-dt);if(state.cook===0){state.ready=true;say('Burger fertig! Am Grill abholen.')}}
  arrival-=dt;if(arrival<=0){arrival=Math.max(3,14-state.decor*1.6);spawn()}
- for(const g of [...guests])advanceGuest(g,dt);
+ updateWaiting(dt);for(const g of [...guests])advanceGuest(g,dt);
  const p=state.selected?placement(true):null;marker.visible=!!p;if(p){marker.position.set(p.x,.15,p.z);marker.material.color.setHex(p.valid?0x9effa2:0xff6a69)}
  if(preview){preview.visible=!!p;if(p){preview.position.set(p.x,.12,p.z);preview.rotation.y=rotation;ghostMat.color.setHex(p.valid?0x79ffa4:0xff5555)}}
- hud-=dt;if(hud<=0){hud=.15;const t=target();$('target').hidden=!t?.label;if(t?.label)$('target').textContent=t.label;$('cash').textContent=state.cash+' €';$('detail').textContent=['','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · '+guests.length+' Gäste / '+queue().length+' Schlange · '+state.served+' verkauft | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':'')}
+ hud-=dt;if(hud<=0){hud=.15;const t=target();$('target').hidden=!t?.label;if(t?.label)$('target').textContent=t.label;$('cash').textContent=state.cash+' €';$('detail').textContent=['','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · '+guests.length+' Gäste / '+queue().length+' Schlange / '+guests.filter(g=>['waiting','walkWait'].includes(g.stage)).length+' warten · '+state.served+' verkauft | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':'')}
  city.tick(dt,px,pz);kitchen.tick(dt,state,Math.min(1,Math.hypot(side,forward)));
  renderer.render(scene,camera);kitchen.render(renderer,camera);
 }

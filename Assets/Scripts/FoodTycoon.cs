@@ -12,7 +12,7 @@ public partial class FoodTycoon : MonoBehaviour {
  float pitch,arrival=3,cook,vertical; int cash=200,tier=1,decor,placing,served; string held="",notice="Buy a table and a chair to open your diner."; bool locked=true;
  float Width=>8+tier*4; float Depth=>8+tier*3;
  readonly Dictionary<Color,Material> materials=new Dictionary<Color,Material>();
- Material Mat(Color c){if(materials.TryGetValue(c,out var cached))return cached;var m=new Material(Shader.Find("Standard"));m.color=c;materials[c]=m;return m;}
+ Material Mat(Color c){if(materials.TryGetValue(c,out var cached))return cached;var template=Resources.Load<Material>("RuntimeStandard");var m=template!=null?new Material(template):new Material(Shader.Find("Standard"));m.color=c;materials[c]=m;return m;}
  GameObject Box(string n,Vector3 p,Vector3 s,Color c,Transform parent=null,PrimitiveType shape=PrimitiveType.Cube){
  var o=GameObject.CreatePrimitive(shape);o.name=n;if(parent)o.transform.SetParent(parent,false);o.transform.position=p;o.transform.localScale=s;o.GetComponent<Renderer>().sharedMaterial=Mat(c);return o;}
  Color cream=new Color(.94f,.87f,.73f),wood=new Color(.52f,.30f,.16f),green=new Color(.23f,.53f,.31f),steel=new Color(.58f,.63f,.67f);

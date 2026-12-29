@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest} from './guest-model.js?v=4';
-import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=7';
+import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,6);
 const materials=new Map();
 function material(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)}
@@ -74,13 +74,14 @@ function batch(p){
  p.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material.map||o.material.transparent)return;const k=o.geometry.uuid+o.material.uuid;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)});
  for(const list of buckets.values()){if(list.length<3)continue;const first=list[0],inst=new T.InstancedMesh(first.geometry,first.material,list.length);list.forEach((o,i)=>{inst.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));o.removeFromParent()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();p.add(inst)}
 }
-export function createCityLife(scene,world,block,house,mobile){
+export function createCityLife(scene,world,block,house,mobile,crossings=[],record=()=>{}){
  const fixed=group(world),moving=group(scene);
  const types={1:'rental',3:'bank',5:'market',7:'cinema'};
  for(let i=0;i<9;i++){
   const x=(i-4)*12;
-  if(types[i])facade(fixed,x,27,types[i],block);else house(x,27,i);
-  if(i!==4)house(x,-18,i+2);
+  if(crossings.some(c=>Math.abs(x-c)<.1))continue;
+  if(types[i]){facade(fixed,x,27,types[i],block);record(x,27,9,7.6,types[i])}else house(x,27,i);
+  if(![1,4,7].includes(i))house(x,[0,8].includes(i)?-30:-18,i+2);
   for(const z of [8.65,21.45]){if(z<10&&Math.abs(x+4)<14)continue;treeGuard(fixed,x+4,z,block)}
   if(i%2===0){bench(fixed,x-2,21.35,1,block);if(Math.abs(x-2)>14)bench(fixed,x-2,8.85,-1,block)}
   if(i%3===0){hydrant(fixed,x+1,19.25,block);if(Math.abs(x+1)>13)hydrant(fixed,x+1,10.9,block)}
@@ -90,11 +91,14 @@ export function createCityLife(scene,world,block,house,mobile){
  }
  // Footpath connectors stay clear of tree pits and street furniture.
  part(fixed,0,.025,7.4,2.1,.06,4.2,0xc1beb1);
- batch(world);paveStreet(world);
+ batch(world);paveStreet(world,crossings);
  const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
  for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-49+i*17,.03,dir===1?13.35:16.65);cars.push(obj)}
  for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-46+i*(92/(mobile?6:10)),.13,i%3===0?9.9:20.3);rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}
+ const sideCars=[];
+ for(let i=0;i<crossings.length;i++){const c=car(moving,colors[(i+2)%colors.length]);c.x=crossings[i];c.z=-39+i*13;c.dir=1;c.speed=4.2;c.pause=0;c.stopped=false;sideCars.push(c)}
  function tick(dt,px,pz){
+  for(const c of sideCars){if(c.pause>0)c.pause-=dt;else{const stop=c.dir===1?9.6:20.4;if(!c.stopped&&Math.abs(c.z-stop)<.27){c.pause=2.6;c.stopped=true}else c.z+=c.dir*c.speed*dt;if(c.z>38||c.z<-41){c.z=Math.max(-41,Math.min(38,c.z));c.dir*=-1;c.stopped=false}if(Math.abs(c.z-15)>9)c.stopped=false}c.g.position.set(c.x+c.dir*1.65,.03,c.z);c.g.rotation.y=c.dir===1?0:Math.PI;c.g.visible=Math.hypot(c.g.position.x-px,c.z-pz)<65;if(c.g.visible&&c.pause<=0)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
   for(const c of cars){const p=c.g.position;p.x+=c.dir*c.speed*dt;if(p.x>59)p.x=-59;if(p.x<-59)p.x=59;c.g.visible=Math.hypot(p.x-px,p.z-pz)<65;if(c.g.visible)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
   for(const o of people){const p=o.rig.root.position;p.x+=o.dir*o.speed*dt;if(p.x>56)p.x=-56;if(p.x<-56)p.x=56;o.time+=dt;o.rig.root.visible=Math.hypot(p.x-px,p.z-pz)<35;if(o.rig.root.visible)poseGuest(o.rig,{time:o.time,walk:1,mood:'neutral'})}
  }

@@ -27,7 +27,7 @@ function buildRig(){
   for(let i=0;i<4;i++){skinIndices.push(ids[i]??0);weights.push(ws[i]??0)}return n
  }
  function strip(a,b){for(let i=0;i<a.length;i++){const j=(i+1)%a.length;indices.push(a[i],a[j],b[i],a[j],b[j],b[i])}}
- function cap(r,reverse=false){for(let i=1;i<r.length-1;i++)indices.push(r[0],r[reverse?i+1:i],r[reverse?i:i+1])}
+ function cap(r,reverse=false){const center=[0,0,0];for(const k of r)for(let j=0;j<3;j++)center[j]+=pos[k*3+j]/r.length;const k=r[0],ids=skinIndices.slice(k*4,k*4+4),ws=weights.slice(k*4,k*4+4),c=vertex(...center,ids,ws);for(let i=0;i<r.length;i++){const j=(i+1)%r.length;indices.push(c,r[reverse?j:i],r[reverse?i:j])}}
  function palmRing(z,width,thick,shape=0){
   const top=[],bottom=[];
   for(let i=0;i<9;i++){

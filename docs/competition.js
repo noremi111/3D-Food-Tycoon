@@ -27,8 +27,8 @@ export function createCompetition(saved){
   const buyable=cost=>a.cash-cost>=reserve;
   const seatDemand=a.waiting>0||a.queue.length>0||a.eating.length>=capacity(a);
   if(a.tables===0&&buyable(RULES.table+RULES.chair)){a.cash-=RULES.table+RULES.chair;a.tables++;a.seats++;return}
-  if(seatDemand&&a.seats<Math.min(maxSeats,a.tables*4)&&buyable(RULES.chair)){a.cash-=RULES.chair;a.seats++;return}
-  if(seatDemand&&a.tables<maxTables&&a.seats>=a.tables*2&&buyable(RULES.table+RULES.chair)){a.cash-=RULES.table+RULES.chair;a.tables++;a.seats++;return}
+  if(seatDemand&&a.seats<Math.min(maxSeats,a.tables*2)&&buyable(RULES.chair)){a.cash-=RULES.chair;a.seats++;return}
+  if(seatDemand&&a.tables<maxTables&&a.seats<maxSeats&&a.seats>=a.tables*2&&buyable(RULES.table+RULES.chair)){a.cash-=RULES.table+RULES.chair;a.tables++;a.seats++;return}
   if(a.decor<maxDecor&&a.cash>90&&buyable(RULES.plant)){a.cash-=RULES.plant;a.decor++;return}
   if(a.tier<RULES.maxTier&&a.tables>=maxTables&&a.seats>=maxSeats&&a.decor>=maxDecor&&buyable(expandCost(a.tier)+RULES.table+RULES.chair)){a.cash-=expandCost(a.tier);a.tier++}
  }
@@ -51,8 +51,7 @@ export function createCompetition(saved){
    a.cash-=RULES.ingredients;a.cook=RULES.cookSeconds;a.action=1.15
   }
  }
- let elapsed=0;
- function tick(dt){elapsed+=dt;for(const a of rivals)step(a,dt)}
+ function tick(dt){for(const a of rivals)step(a,dt)}
  // A shared city-wide pool, distributed by the same decoration-based appeal formula.
  function choose(player,playerOpen,random=Math.random){
   const pool=[...(playerOpen?[{id:'player',decor:player.decor}]:[]),...rivals.filter(canEnter)];

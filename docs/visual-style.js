@@ -66,13 +66,12 @@ export function makeTreeCrown(p,variant,scale){
  const shapes=[[[0,2.18,0,.86,1.02,.82],[-.43,1.89,.1,.59,.65,.58],[.45,2.03,-.11,.58,.72,.56]],[[0,2.36,0,.66,1.27,.65],[-.30,1.96,.14,.51,.73,.50],[.29,2.18,-.12,.52,.86,.48]],[[0,2.13,0,1.02,.79,.90],[-.64,1.93,.12,.59,.58,.62],[.63,2.00,-.05,.60,.63,.58],[0,2.49,.18,.64,.65,.58]],[[0,2.21,0,.80,.98,.79],[-.39,2.48,-.10,.55,.69,.52],[.42,1.97,.18,.61,.62,.62],[.16,2.65,.05,.43,.48,.42]]][variant%4];
  shapes.forEach((v,i)=>orb(t,...v,greens[i%3]));return t
 }
-export function paveStreet(world,crossings=[]){
+export function paveStreet(world,crossings=[],half=60,mainZ=15){
  const skip=x=>crossings.some(c=>Math.abs(x-c)<4);
- // Instanced slabs: two paving strips and two segmented curbs, one draw call each.
- const m=new T.MeshLambertMaterial({color:0xffffff}),count=120*2*3,tiles=new T.InstancedMesh(cube,m,count),obj=new T.Object3D();let n=0;
- for(const z of [9.7,20.3])for(let row=0;row<3;row++)for(let i=0;i<120;i++){if(skip(-59.5+i))continue;obj.position.set(-59.5+i,.137,z-1+row);obj.scale.set(.975,.035,.975);obj.updateMatrix();tiles.setMatrixAt(n,obj.matrix);tiles.setColorAt(n++,new T.Color([0xd7d0c0,0xded7c7,0xcfc7b8,0xd4cbbc][(i*7+row*3)%4]))}
+ const count=Math.ceil(half*2),m=new T.MeshLambertMaterial({color:0xffffff}),tiles=new T.InstancedMesh(cube,m,count*6),obj=new T.Object3D();let n=0;
+ for(const z of [mainZ-5.3,mainZ+5.3])for(let row=0;row<3;row++)for(let i=0;i<count;i++){const x=-half+.5+i;if(skip(x))continue;obj.position.set(x,.137,z-1+row);obj.scale.set(.975,.035,.975);obj.updateMatrix();tiles.setMatrixAt(n,obj.matrix);tiles.setColorAt(n++,new T.Color([0xd7d0c0,0xded7c7,0xcfc7b8,0xd4cbbc][(i*7+row*3)%4]))}
  tiles.count=n;tiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true;tiles.computeBoundingSphere();world.add(tiles);
- const curb=new T.InstancedMesh(cube,mat(0xbcb4a6),240);n=0;for(const z of [11.27,18.73])for(let i=0;i<120;i++){if(skip(-59.5+i))continue;obj.position.set(-59.5+i,.075,z);obj.scale.set(.985,.15,.24);obj.updateMatrix();curb.setMatrixAt(n++,obj.matrix)}curb.count=n;curb.instanceMatrix.needsUpdate=true;curb.computeBoundingSphere();world.add(curb)
+ const curb=new T.InstancedMesh(cube,mat(0xbcb4a6),count*2);n=0;for(const z of [mainZ-3.73,mainZ+3.73])for(let i=0;i<count;i++){const x=-half+.5+i;if(skip(x))continue;obj.position.set(x,.075,z);obj.scale.set(.985,.15,.24);obj.updateMatrix();curb.setMatrixAt(n++,obj.matrix)}curb.count=n;curb.instanceMatrix.needsUpdate=true;curb.computeBoundingSphere();world.add(curb)
 }
 export function addStreetDetails(p,x,z,variant,block){
  const g=group(p,x,.15,z);

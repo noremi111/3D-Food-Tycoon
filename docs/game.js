@@ -1,17 +1,17 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
 import {createKitchenEffects} from './kitchen-effects.js?v=10';
-import {createCityLife} from './city-life.js?v=13';
-import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=13';
-import {addLandscape} from './landscape.js?v=13';
-import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=13';
-import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=13';
-import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=13';
-import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,localToWorld,worldToLocal,worldBounds,sidewalkPoint} from './land-plots.js?v=13';
-import {standShell,createPlotWorld} from './stand-world.js?v=13';
-import {createCivicWorld,createPowerGame} from './civic-power.js?v=13';
+import {createCityLife} from './city-life.js?v=13.1';
+import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=13.1';
+import {addLandscape} from './landscape.js?v=13.1';
+import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=13.1';
+import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=13.1';
+import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=13.1';
+import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,localToWorld,worldToLocal,worldBounds,sidewalkPoint} from './land-plots.js?v=13.1';
+import {standShell,createPlotWorld} from './stand-world.js?v=13.1';
+import {createCivicWorld,createPowerGame} from './civic-power.js?v=13.1';
 import {INGREDIENT_PRICE,fridgeCapacity,restoreIngredients,maxPurchase,purchaseIngredients,takeIngredients} from './supplies.js?v=12';
-import {TOWN} from './town-layout.js?v=13';
+import {TOWN,GAME_VERSION,parseSeed,randomSeed} from './town-layout.js?v=13.1';
 const $=id=>document.getElementById(id);
 let menuOpen=true,hasPlayed=false,buildMode=false,hasSave=false,mapOpen=false,mapBoard=null,mapOverlay=null,marketOpen=false,marketOverlay=null;
 const touch=navigator.maxTouchPoints>0;document.body.classList.toggle('touch',touch);
@@ -308,13 +308,40 @@ function openMenu(){
  if(document.pointerLockElement===canvas)document.exitPointerLock?.();
  $('hud').hidden=true;$('mainMenu').hidden=false;setControls(false);
  $('menuPlay').textContent=hasPlayed||hasSave?'Fortsetzen':'Spielen';
+ $('activeSeed').textContent=(hasPlayed||hasSave?'Aktive Welt: ':'Vorschau: ')+TOWN.seed;
+ $('seedHint').textContent=hasPlayed||hasSave?'Der eingegebene Seed gilt nur für ein neues Spiel.':'Wähle einen Seed für deine neue Stadt.';
+ seedValue();
  $('menuPlay').focus({preventScroll:true});
 }
 function resumeGame(){setControls(false);menuOpen=false;hasPlayed=true;$('mainMenu').hidden=true;$('hud').hidden=false;resetInput();last=performance.now();save();if(!touch)canvas.focus({preventScroll:true});}
+function seedValue(){
+ const seed=parseSeed($('seedInput').value);
+ const valid=seed!==null;
+ $('seedInput').setAttribute('aria-invalid',String(!valid));
+ $('seedError').hidden=valid;
+ $('menuNew').disabled=!valid;
+ if(!hasPlayed&&!hasSave)$('menuPlay').disabled=!valid;
+ else $('menuPlay').disabled=false;
+ return seed
+}
 function newGame(){
- if((hasPlayed||hasSave)&&!confirm('Den bisherigen Spielstand löschen und neu beginnen?'))return;
- try{localStorage.removeItem(storeKey)}catch(e){console.warn(e)}
- location.reload();
+ const seed=seedValue();if(seed===null){$('seedInput').focus();return}
+ if((hasPlayed||hasSave)&&!confirm('Den bisherigen Spielstand löschen und mit Seed '+seed+' neu beginnen?'))return;
+ if(!hasPlayed&&!hasSave&&seed===TOWN.seed){resumeGame();return}
+ try{localStorage.removeItem(storeKey)}catch(e){$('seedError').textContent='Spielstand konnte nicht zurückgesetzt werden.';$('seedError').hidden=false;return}
+ // Reload once so every module generates its geometry from exactly this seed.
+ const url=new URL(location.href);url.searchParams.set('seed',String(seed));url.searchParams.set('start','1');
+ location.replace(url.href)
+}
+function playSelected(){if(hasPlayed||hasSave)resumeGame();else newGame()}
+function setupSeedMenu(){
+ $('seedInput').value=String(TOWN.seed);
+ $('worldStamp').textContent='v'+GAME_VERSION+' · Seed '+TOWN.seed;
+ $('menuVersion').textContent='Browser Edition · v'+GAME_VERSION;
+ $('seedInput').addEventListener('input',()=>{ $('seedError').textContent='Bitte eine ganze Zahl von 0 bis 4294967295 eingeben.';seedValue()});
+ $('seedInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();newGame()}});
+ $('randomSeed').onclick=()=>{$('seedInput').value=String(randomSeed(parseSeed($('seedInput').value)));seedValue()};
+ seedValue();
 }
 async function toggleFull(){
  try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();if(touch&&screen.orientation?.lock)try{await screen.orientation.lock('landscape')}catch(e){console.debug(e)}}else await document.exitFullscreen()}
@@ -338,7 +365,7 @@ addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{ke
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{if(!menuOpen&&buildMode)select(b.dataset.buy)});
 $('use').onclick=act;$('rotateFurniture').onclick=rotateFurniture;$('expand').onclick=expand;
 $('buildMode').onclick=()=>{if(!menuOpen)setBuildMode(!buildMode)};
-$('pauseMenu').onclick=openMenu;$('menuPlay').onclick=resumeGame;$('menuNew').onclick=newGame;
+$('pauseMenu').onclick=openMenu;$('menuPlay').onclick=playSelected;$('menuNew').onclick=newGame;
 $('menuControls').onclick=()=>setControls(true);$('closeControls').onclick=()=>setControls(false);
 $('full').onclick=toggleFull;$('menuFull').onclick=toggleFull;
 
@@ -365,4 +392,11 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
 }
 if(collision(px,pz)){let p=localToWorld(playerSite(),-2,-2.15);px=p.x;pz=p.z;if(collision(px,pz)){p=localToWorld(playerSite(),0,D()/2+1.1);px=p.x;pz=p.z}}
 camera.position.set(px,1.74,pz);camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();canvas.tabIndex=0;
-say(state.notice);setBuildMode(false,false);openMenu();$('loading').hidden=true;requestAnimationFrame(frame);
+say(state.notice);setBuildMode(false,false);setupSeedMenu();openMenu();$('loading').hidden=true;
+ // Consume the explicit new-world request once; regular reloads keep the save.
+ const launchURL=new URL(location.href);
+ if(launchURL.searchParams.get('start')==='1'){
+  if(!hasSave&&parseSeed(launchURL.searchParams.get('seed'))===TOWN.seed)resumeGame();
+  launchURL.searchParams.delete('start');try{history.replaceState(null,'',launchURL.href)}catch(e){}
+ }
+ requestAnimationFrame(frame);

@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-public class FoodTycoon : MonoBehaviour {
+public partial class FoodTycoon : MonoBehaviour {
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
  static void Boot(){if(FindObjectOfType<FoodTycoon>()==null)new GameObject("Food Tycoon").AddComponent<FoodTycoon>();}
  class Guest {public GameObject body;public Vector3 seat;public int state;public float patience=120;}
@@ -11,13 +11,15 @@ public class FoodTycoon : MonoBehaviour {
  Transform player,view; CharacterController controller; Transform building;
  float pitch,arrival=3,cook,vertical; int cash=200,tier=1,decor,placing,served; string held="",notice="Buy a table and a chair to open your diner."; bool locked=true;
  float Width=>8+tier*4; float Depth=>8+tier*3;
- Material Mat(Color c){var m=new Material(Shader.Find("Standard"));m.color=c;return m;}
+ readonly Dictionary<Color,Material> materials=new Dictionary<Color,Material>();
+ Material Mat(Color c){if(materials.TryGetValue(c,out var cached))return cached;var m=new Material(Shader.Find("Standard"));m.color=c;materials[c]=m;return m;}
  GameObject Box(string n,Vector3 p,Vector3 s,Color c,Transform parent=null,PrimitiveType shape=PrimitiveType.Cube){
  var o=GameObject.CreatePrimitive(shape);o.name=n;if(parent)o.transform.SetParent(parent,false);o.transform.position=p;o.transform.localScale=s;o.GetComponent<Renderer>().sharedMaterial=Mat(c);return o;}
  Color cream=new Color(.94f,.87f,.73f),wood=new Color(.52f,.30f,.16f),green=new Color(.23f,.53f,.31f),steel=new Color(.58f,.63f,.67f);
  void Start(){
+ InitMobile();
  RenderSettings.ambientLight=new Color(.65f,.67f,.72f);
- var sun=new GameObject("Sun").AddComponent<Light>();sun.type=LightType.Directional;sun.intensity=1.3f;sun.transform.rotation=Quaternion.Euler(48,-35,0);sun.shadows=LightShadows.Soft;
+ var sun=new GameObject("Sun").AddComponent<Light>();sun.type=LightType.Directional;sun.intensity=1.3f;sun.transform.rotation=Quaternion.Euler(48,-35,0);sun.shadows=mobile?LightShadows.None:LightShadows.Soft;
  Box("Town ground",new Vector3(0,-.55f,0),new Vector3(150,1,150),green);
  Box("Road",new Vector3(0,-.04f,-15),new Vector3(140,.1f,8),new Color(.25f,.28f,.30f));
  for(int i=-6;i<=6;i++){Box("Road marking",new Vector3(i*10,.025f,-15),new Vector3(4,.02f,.12f),Color.white);}
@@ -33,7 +35,7 @@ public class FoodTycoon : MonoBehaviour {
  }
  BuildRestaurant();
  var p=new GameObject("Player");player=p.transform;player.position=new Vector3(0,.15f,0);controller=p.AddComponent<CharacterController>();controller.height=1.8f;controller.radius=.32f;controller.center=new Vector3(0,.9f,0);
- var cam=new GameObject("First person camera");cam.transform.SetParent(player,false);cam.transform.localPosition=new Vector3(0,1.65f,0);view=cam.transform;cam.AddComponent<Camera>().farClipPlane=180;cam.AddComponent<AudioListener>();SetLock(true);
+ var cam=new GameObject("First person camera");cam.transform.SetParent(player,false);cam.transform.localPosition=new Vector3(0,1.65f,0);view=cam.transform;cam.AddComponent<Camera>().farClipPlane=180;cam.AddComponent<AudioListener>();SetLock(!mobile);
  }
  void BuildRestaurant(){
  if(building)Destroy(building.gameObject);stations.Clear();building=new GameObject("Restaurant shell").transform;
@@ -50,17 +52,22 @@ public class FoodTycoon : MonoBehaviour {
  Station("Serving counter",new Vector3(1,.55f,3.5f),new Vector3(1.5f,1.1f,1),wood);
  }
  void Station(string name,Vector3 p,Vector3 s,Color c){var o=Box(name,p,s,c,building);stations[o]=name;}
- void SetLock(bool b){locked=b;Cursor.lockState=b?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!b;}
+ void SetLock(bool b){if(mobile)b=false;locked=b;Cursor.lockState=b?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!b;}
  void Update(){
+ if(!mobile && Input.touchCount>0){mobile=true;ConfigureMobile();SetLock(false);}
+ if(mobile){UpdateTouch();}
+ else {
  if(Input.GetKeyDown(KeyCode.Escape))SetLock(!locked);
+ if(!locked && Input.GetMouseButtonDown(0))SetLock(true);
  if(locked){
  player.Rotate(0,Input.GetAxis("Mouse X")*2.3f,0);pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*2.3f,-85,85);view.localRotation=Quaternion.Euler(pitch,0,0);
- Vector3 move=Vector3.ClampMagnitude(player.forward*Input.GetAxisRaw("Vertical")+player.right*Input.GetAxisRaw("Horizontal"),1);
+ Vector3 move=Vector3.ClampMagnitude(player.forward*((Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0))+player.right*((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0)),1);
  vertical=controller.isGrounded?-.5f:vertical-20*Time.deltaTime;controller.Move((move*4+Vector3.up*vertical)*Time.deltaTime);
  if(Input.GetKeyDown(KeyCode.Alpha1))placing=1;if(Input.GetKeyDown(KeyCode.Alpha2))placing=2;if(Input.GetKeyDown(KeyCode.Alpha3))placing=3;if(Input.GetMouseButtonDown(1))placing=0;
  if(Input.GetMouseButtonDown(0)&&placing>0)Place();
  if(Input.GetKeyDown(KeyCode.E))Interact();
  if(Input.GetKeyDown(KeyCode.U))Expand();
+ }
  }
  if(cook>0){cook=Mathf.Max(0,cook-Time.deltaTime);if(cook==0)notice="Burger ready! Pick it up at the grill.";}
  arrival-=Time.deltaTime;if(arrival<=0){arrival=Mathf.Max(4,17-decor*1.5f);Spawn();}
@@ -91,6 +98,7 @@ public class FoodTycoon : MonoBehaviour {
  bool ready;
  void Expand(){if(tier>=3){notice="Largest prototype restaurant reached.";return;}int price=tier*200;if(cash<price){notice="Expansion costs "+price;return;}cash-=price;tier++;BuildRestaurant();notice="Restaurant expanded!";}
  void OnGUI(){
+ if(mobile){DrawMobile();return;}
  GUI.Box(new Rect(12,12,350,145),"FOOD TYCOON  |  Tier "+tier);
  GUI.Label(new Rect(24,38,330,25),"Cash: "+cash+"   Served: "+served+"   Decor: "+decor);
  GUI.Label(new Rect(24,60,330,25),"Holding: "+(held==""?"Nothing":held)+"   Guests: "+guests.Count);

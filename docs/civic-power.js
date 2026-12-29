@@ -112,7 +112,7 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
  }
  function goHome(a){a.excursion.phase='home';if(!moveTo(a,a.excursion.home,'Zurück zum Imbiss')){a.excursion.path=[];a.excursion.retry=3}}
  function advance(a,dt){
-  const e=a.excursion,w=a.worker,site=location(a);if(e.retry>0){e.retry-=dt;if(e.retry<=0)goHome(a);w.walk=false;return}
+  const e=a.excursion,w=a.worker,site=location(a);w.time+=dt;if(e.retry>0){e.retry-=dt;if(e.retry<=0)goHome(a);w.walk=false;return}
   const p=e.path[0];if(p){const at=localToWorld(site,w.x,w.z),dx=p.x-at.x,dz=p.z-at.z,len=Math.hypot(dx,dz),step=Math.min(len,dt*3.4);if(len<.035){e.path.shift();return}const q=worldToLocal(site,at.x+dx/len*step,at.z+dz/len*step);w.x=q.x;w.z=q.z;w.angle=Math.atan2(dx,dz)-(site.rotation||0);w.walk=true;return}
   w.walk=false;
   if(e.phase==='home'){a.excursion=null;a.powerDecision=12;return}

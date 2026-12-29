@@ -266,7 +266,7 @@ function openTownMap(){
   mapOverlay=document.createElement('div');mapOverlay.id='townMapOverlay';mapOverlay.style.cssText='position:fixed;inset:0;z-index:20;background:#142725ed;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;padding:8px;touch-action:manipulation;';
   document.body.appendChild(mapOverlay);
  }
- mapOverlay.replaceChildren();mapBoard.draw();mapBoard.canvas.style.cssText='max-width:96vw;max-height:calc(100dvh - 60px);width:auto;height:auto;object-fit:contain;display:block;border-radius:6px;';
+ mapOverlay.replaceChildren();mapBoard.draw();mapBoard.canvas.style.cssText='position:static;max-width:96vw;max-height:calc(100dvh - 60px);width:auto;height:auto;object-fit:contain;display:block;border-radius:6px;';
  mapOverlay.appendChild(mapBoard.canvas);
  const close=document.createElement('button');close.textContent='Zurück zum Spiel';close.style.cssText='min-height:36px;padding:6px 20px;font-weight:bold;background:#e8d6ac;color:#243b38;border:0;border-radius:8px;';close.onclick=closeTownMap;mapOverlay.appendChild(close);mapOverlay.hidden=false;
 }

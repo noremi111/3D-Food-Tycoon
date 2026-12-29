@@ -59,6 +59,7 @@ export function createRivalActors(scene,rivals){
    if(!visible)continue;
    owner.rig.root.position.set(w.x,.12,w.z);owner.rig.root.rotation.y=w.angle;
    const carry=t?.kind==='serve'?1:0;poseGuest(owner.rig,{time:w.time,walk:w.walk?1:0,carry,mood:'happy'});
+   if(a.excursion?.action>0&&a.excursion.phase==='generator'){const pulse=Math.sin(w.time*10)*.18;owner.rig.arms[0].upper.rotation.x=-1.05+pulse;owner.rig.arms[0].fore.rotation.x=-.65;}
    if(working&&t){const pulse=Math.sin(w.time*9)*.25,arms=owner.rig.arms;
     if(t.kind==='order'){arms[0].upper.rotation.x=-.65+pulse;arms[0].fore.rotation.x=-.85}
     if(t.kind==='grill'){arms[0].upper.rotation.x=-.8+pulse;arms[0].fore.rotation.x=-.6-pulse}

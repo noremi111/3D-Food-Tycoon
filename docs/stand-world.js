@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE} from './land-plots.js?v=13';
+import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE} from './land-plots.js?v=13.1';
 import {mat,PAL} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1);
 function part(p,x,y,z,w,h,d,c){const m=new T.Mesh(cube,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}

@@ -1,0 +1,42 @@
+name: Browser smoke test
+on:
+  push:
+    paths:
+      - 'docs/index.html'
+      - 'docs/game.js'
+      - '.github/workflows/browser-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --input-type=module --check < docs/game.js
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Launch browser and validate startup
+        run: |
+          python3 -m http.server 8765 --directory docs > /tmp/food-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try {
+            const page = await browser.newPage({viewport:{width:800,height:360},hasTouch:true,isMobile:true});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            await page.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
+            await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
+            await page.locator('canvas').waitFor();
+            await page.locator('[data-buy=table]').tap();
+            if(await page.locator('#use').textContent()!=='Platzieren')throw Error('Furniture selection failed');
+            await page.locator('[data-buy=""]').tap();
+            if(await page.locator('#use').textContent()!=='Benutzen')throw Error('Cancel failed');
+            if(errors.length)throw Error(errors.join('; '));
+            console.log('Mobile viewport smoke test passed');
+          } finally {await browser.close()}
+          JS

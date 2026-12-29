@@ -1,16 +1,9 @@
+import {TOWN} from './town-layout.js?v=13';
 // Shared land and stand rules. Legacy businesses retain their original location.
 export const LAND_PRICE=300,BUILD_PRICE=500;
 // All lot front edges meet the outer sidewalk edge. Local +Z faces the street.
 // Keep plot IDs stable so existing owners retain their land and investment.
-const plot=(id,x,z,rotation,street)=>{const turned=Math.abs(Math.sin(rotation))>.5;return Object.freeze({id,x,z,w:turned?19:22,d:turned?22:19,frontWidth:22,frontDepth:19,rotation,street,price:LAND_PRICE})};
-export const PLOTS=Object.freeze([
- plot('p1',-39.45,-30, Math.PI/2,'Weststraße'),
- plot('p2', -8.55,-30,-Math.PI/2,'Weststraße'),
- plot('p3', 39.45,-30,-Math.PI/2,'Oststraße'),
- plot('p4',-41,31.3,Math.PI,'Hauptstraße'),
- plot('p5',  0,31.3,Math.PI,'Hauptstraße'),
- plot('p6', 41,31.3,Math.PI,'Hauptstraße')
-]);
+export const PLOTS=Object.freeze(TOWN.plots.map(p=>Object.freeze({...p,price:LAND_PRICE})));
 // Transform between a shop's local layout and town coordinates, including
 // the two quarter-turns and the half-turn for south-facing lots.
 const basis=rotation=>({c:Math.round(Math.cos(rotation||0)),s:Math.round(Math.sin(rotation||0))});

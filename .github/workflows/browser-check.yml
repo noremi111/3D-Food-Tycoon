@@ -65,7 +65,7 @@ jobs:
             const economyCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
               const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=13.1');
-              const {createRivalActors}=await import('/rival-actors.js?v=13.1');
+              const {createRivalActors}=await import('/rival-actors.js?v=13.2');
               const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=13.1');
               const land=createLand(),c=createCompetition(null,land),p={id:'player',cash:800,tier:0,decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
               if(PLOTS.length!==6||PLOTS.some(x=>land.owner(x))||c.rivals.some(a=>a.tier!==0))throw Error('Fresh stand game invalid');
@@ -111,7 +111,7 @@ jobs:
               return {rivals:c.snapshot(),claims:land.snapshot(),tasks:[...tasks],sale,standSale};
             });console.log('Competitors validated:',economyCheck);
             const powerCheck=await page.evaluate(async()=>{
-              const {createPowerGame}=await import('/civic-power.js?v=13.1');
+              const {createPowerGame}=await import('/civic-power.js?v=13.2');
               const shops=['player','dock','express'].map(id=>({id,name:id,x:0,z:0,rotation:0}));
               const civic={sync(){},socketPoint(){return {x:0,z:0}},cratePoint:{x:0,z:0}};
               const p=createPowerGame(shops,civic,a=>a,()=>false,null,()=>{},()=>{});
@@ -143,7 +143,7 @@ jobs:
             const shopCheck=await page.evaluate(async()=>{
               const {purchaseIngredients,maxPurchase,takeIngredients,fridgeCapacity}=await import('/supplies.js?v=12');
               const {createCompetition}=await import('/competition.js?v=13.1');
-              const {createPowerGame}=await import('/civic-power.js?v=13.1');
+              const {createPowerGame}=await import('/civic-power.js?v=13.2');
               const p={tier:0,cash:17,ingredients:0};
               if(maxPurchase(p)!==3||purchaseIngredients(p,4)||purchaseIngredients(p,1.5)||!purchaseIngredients(p,3)||p.cash!==2||p.ingredients!==3)throw Error('Cash limit failed');
               if(!takeIngredients(p)||p.ingredients!==2||p.cash!==2)throw Error('Fridge withdrawal charged again');
@@ -172,11 +172,27 @@ jobs:
             });
             console.log('Hand rig validated:',handCheck);
             if(await page.locator('#hud').isVisible())throw Error('HUD visible before play');
+            if(await page.locator('#debugMode').isChecked())throw Error('Debug enabled by default');
+            await page.locator('#debugMode').check();
+            if(!await page.locator('body').evaluate(el=>el.classList.contains('debug-mode')))throw Error('Debug mode not applied');
+            await page.locator('#debugMode').uncheck();
+            if(await page.locator('body').evaluate(el=>el.classList.contains('debug-mode')))throw Error('Debug mode did not turn off');
             await page.locator('#menuControls').tap();
             await page.locator('#controlsPanel').waitFor();
             await page.locator('#closeControls').tap();
             await page.locator('#menuPlay').tap();
             if(await page.locator('#mainMenu').isVisible())throw Error('Menu did not close');
+            await page.waitForTimeout(300);
+            if(await page.locator('#notice').isVisible()||await page.locator('#help').isVisible())throw Error('Normal HUD shows routine notices');
+            if((await page.locator('#detail').textContent()).includes('Schlange'))throw Error('Debug stats visible in normal mode');
+            await page.locator('#pauseMenu').tap();
+            await page.locator('#debugMode').check();
+            await page.locator('#menuPlay').tap();
+            await page.waitForTimeout(300);
+            if(!(await page.locator('#detail').textContent()).includes('Schlange')||!await page.locator('#notice').isVisible())throw Error('Debug stats missing');
+            await page.locator('#pauseMenu').tap();
+            await page.locator('#debugMode').uncheck();
+            await page.locator('#menuPlay').tap();
             if(await page.locator('#shop').isVisible())throw Error('Shop visible outside build mode');
             await page.locator('#buildMode').tap();
             await page.locator('#shop').waitFor();
@@ -219,7 +235,7 @@ jobs:
             await page.locator('#menuNew').tap();
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             await page.locator('#hud').waitFor({state:'visible',timeout:45000});
-            if(await page.locator('#worldStamp').textContent()!=='v0.13.1 · Seed 0')throw Error('New seed stamp incorrect');
+            if(await page.locator('#worldStamp').textContent()!=='v0.13.2 · Seed 0')throw Error('New seed stamp incorrect');
             const chosen=await page.evaluate(async()=>({seed:(await import('/town-layout.js?v=13.1')).TOWN.seed,save:JSON.parse(localStorage.getItem('food-tycoon-browser-v1')).townSeed}));
             if(chosen.seed!==0||chosen.save!==0)throw Error('Selected seed not used or persisted');
             await page.reload({waitUntil:'domcontentloaded'});

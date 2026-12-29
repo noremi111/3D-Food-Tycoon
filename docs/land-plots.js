@@ -1,4 +1,4 @@
-import {TOWN} from './town-layout.js?v=13';
+import {TOWN} from './town-layout.js?v=13.1';
 // Shared land and stand rules. Legacy businesses retain their original location.
 export const LAND_PRICE=300,BUILD_PRICE=500;
 // All lot front edges meet the outer sidewalk edge. Local +Z faces the street.

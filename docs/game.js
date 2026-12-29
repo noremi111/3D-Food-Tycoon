@@ -1,16 +1,17 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
 import {createKitchenEffects} from './kitchen-effects.js?v=10';
-import {createCityLife} from './city-life.js?v=12';
-import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=9';
-import {addLandscape} from './landscape.js?v=10.1';
-import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=12';
-import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=12';
-import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=12';
-import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,localToWorld,worldToLocal,worldBounds,sidewalkPoint} from './land-plots.js?v=10.1';
-import {standShell,createPlotWorld} from './stand-world.js?v=10.1';
-import {createCivicWorld,createPowerGame} from './civic-power.js?v=12';
+import {createCityLife} from './city-life.js?v=13';
+import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=13';
+import {addLandscape} from './landscape.js?v=13';
+import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=13';
+import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=13';
+import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=13';
+import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,localToWorld,worldToLocal,worldBounds,sidewalkPoint} from './land-plots.js?v=13';
+import {standShell,createPlotWorld} from './stand-world.js?v=13';
+import {createCivicWorld,createPowerGame} from './civic-power.js?v=13';
 import {INGREDIENT_PRICE,fridgeCapacity,restoreIngredients,maxPurchase,purchaseIngredients,takeIngredients} from './supplies.js?v=12';
+import {TOWN} from './town-layout.js?v=13';
 const $=id=>document.getElementById(id);
 let menuOpen=true,hasPlayed=false,buildMode=false,hasSave=false,mapOpen=false,mapBoard=null,mapOverlay=null,marketOpen=false,marketOverlay=null;
 const touch=navigator.maxTouchPoints>0;document.body.classList.toggle('touch',touch);
@@ -18,38 +19,42 @@ const renderer=new T.WebGLRenderer({antialias:!touch,powerPreference:'high-perfo
 renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.25:1.75));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;
 document.body.prepend(renderer.domElement);
-const canvas=renderer.domElement,scene=new T.Scene();scene.background=new T.Color(PAL.sky);scene.fog=new T.Fog(PAL.sky,48,175);
-const camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.08,200);camera.rotation.order='YXZ';
+const canvas=renderer.domElement,scene=new T.Scene();scene.background=new T.Color(PAL.sky);scene.fog=new T.Fog(PAL.sky,55,210);
+const camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.08,250);camera.rotation.order='YXZ';
 scene.add(new T.HemisphereLight(0xfff2d8,0x8ba18b,1.75));const sun=new T.DirectionalLight(0xffe2b9,2.25);sun.position.set(-18,28,20);scene.add(sun);
 const mats=new Map(), cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,16);
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}
 let walls=[],furniture=[],guests=[],stations=[],shell=new T.Group();const playerLot=new T.Group();scene.add(playerLot);playerLot.add(shell);
 const world=new T.Group();scene.add(world);
+playerLot.position.set(TOWN.starts.player.x,0,TOWN.starts.player.z);playerLot.rotation.y=TOWN.starts.player.rotation;
 function mesh(parent,x,y,z,w,h,d,c,geo=cube){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m}
 const box=(p,x,y,z,w,h,d,c)=>mesh(p,x,y,z,w,h,d,c);
 function block(x,z,w,d){walls.push({x,z,w,d})}
 const townBuildings=[];const record=(x,z,w,d,name='Wohnhaus')=>townBuildings.push({x,z,w,d,name});
 function house(x,z,i){createHouse(world,x,z,i,block);record(x,z,7.6,7.5)}
-box(world,0,-.17,0,120,.3,120,PAL.grass);
-box(world,0,.005,15,120,.045,7.5,PAL.road);
-for(const z of [9.7,20.3])for(const [a,b] of [[-60,-28],[-20,20],[28,60]])box(world,(a+b)/2,.06,z,b-a,.14,3,PAL.paving);
-for(let i=-6;i<=6;i++)if(!CROSSINGS.some(x=>Math.abs(i*8-x)<5))box(world,i*8,.033,15,3,.015,.1,0xf4e6ad);
-sideStreets(world,block,record);
-const city=createCityLife(scene,world,block,house,touch,CROSSINGS,record);
-addLandscape(scene,block,record);
+const mainZ=TOWN.mainZ,roadHalf=TOWN.roadHalf;
+box(world,0,-.17,0,roadHalf*2+10,.3,126,PAL.grass);
+box(world,0,.005,mainZ,roadHalf*2,.045,7.5,PAL.road);
+const sidewalkSegments=[[-roadHalf,CROSSINGS[0]-3.85],[CROSSINGS[0]+3.85,CROSSINGS[1]-3.85],[CROSSINGS[1]+3.85,roadHalf]];
+for(const z of [mainZ-5.3,mainZ+5.3])for(const [a,b] of sidewalkSegments)box(world,(a+b)/2,.06,z,b-a,.14,3,PAL.paving);
+for(let x=-roadHalf+4;x<roadHalf-3;x+=8)if(!CROSSINGS.some(c=>Math.abs(x-c)<5))box(world,x,.033,mainZ,3,.015,.1,0xf4e6ad);
+sideStreets(world,block,record,TOWN);
+const city=createCityLife(scene,world,block,house,touch,CROSSINGS,record,TOWN);
+addLandscape(scene,block,record,TOWN);
 let initialSave=null;try{initialSave=JSON.parse(localStorage.getItem('food-tycoon-browser-v1'))}catch(e){}
 const land=createLand(initialSave?.land),competition=createCompetition(initialSave?.rivals,land),rivalBuildings=createRivalBuildings(world,competition.rivals),rivalActors=createRivalActors(scene,competition.rivals);
 const kitchen=createKitchenEffects(scene);
-const state={id:'player',name:'Dein Food-Stand',cash:RULES.startCash,tier:0,plotId:null,served:0,reputation:RULES.startReputation,ingredients:0,held:'',cook:0,ready:false,decor:0,selected:'',notice:'Starte am Food-Stand: Kaufe zuerst Burger-Zutaten im Supermarkt an der Oststraße (5 € pro Portion).'};
+const state={id:'player',name:'Dein Food-Stand',cash:RULES.startCash,tier:0,plotId:null,served:0,reputation:RULES.startReputation,ingredients:0,held:'',cook:0,ready:false,decor:0,selected:'',notice:'Starte am Food-Stand: Kaufe zuerst Burger-Zutaten im Supermarkt an der Hauptstraße (5 € pro Portion).'};
 const plots=createPlotWorld(world,land,id=>id==='player'?state:competition.rivals.find(a=>a.id===id));
-let yaw=0,pitch=0,px=-.65,pz=-2.30,arrival=3;
+const firstPosition=localToWorld(TOWN.starts.player,-.65,-2.30);
+let yaw=TOWN.starts.player.rotation,pitch=0,px=firstPosition.x,pz=firstPosition.z,arrival=3;
 const W=()=>dimensions(state.tier).w,D=()=>dimensions(state.tier).d;
 const playerSite=()=>({x:playerLot.position.x,z:playerLot.position.z,rotation:playerLot.rotation.y});
 function relocatePlayer(p){playerLot.position.set(p.x,0,p.z);playerLot.rotation.y=p.rotation;const start=localToWorld(p,2.15,2.8);px=start.x;pz=start.z;yaw=p.rotation;pitch=0;playerLot.updateMatrixWorld(true)}
 const allShops=[state,...competition.rivals],shopLocation=a=>a.id==='player'?playerSite():a;
 const civic=createCivicWorld(world,block,record,tag,allShops,shopLocation);
 const power=createPowerGame(allShops,civic,shopLocation,collision,initialSave?.power,say,save,city.market.point);
-const guestEntry=()=>state.tier>0&&land.owned('player')?sidewalkPoint(land.owned('player')):D()/2+2;
+const guestEntry=()=>sidewalkPoint(state.tier>0&&land.owned('player')?land.owned('player'):TOWN.starts.player);
 let restaurantWalls=[],colliders=[],storedFood=[],foodRack=null;
 const COUNTER={x:0,z:-1.30,w:2.9,d:.80},RACK={x:2.13,z:-1.30,w:1.15,d:.85};
 // Back-wall positions follow the expanded restaurant dimensions, including animated props.
@@ -107,9 +112,9 @@ let preview=null,rotation=0;const ghostMat=new T.MeshBasicMaterial({color:0x79ff
 function rebuildGhost(kind){if(preview)playerLot.remove(preview);preview=kind?furnitureModel(kind):null;if(preview){preview.traverse(o=>{if(o.isMesh)o.material=ghostMat});preview.visible=false;playerLot.add(preview)}}
 function rotateFurniture(){if(menuOpen||!buildMode||!state.selected)return;rotation=(rotation+Math.PI/4)%(Math.PI*2);say('Ausrichtung: '+Math.round(rotation*180/Math.PI)+'°');}
 const storeKey='food-tycoon-browser-v1';
-try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&saved.v===1&&Number.isFinite(saved.cash)&&[0,1,2,3,4].includes(saved.tier)&&Array.isArray(saved.furniture)){state.cash=Math.max(0,saved.cash);state.tier=saved.tier;state.ingredients=restoreIngredients(saved.ingredients,state.tier);state.held=['Zutaten','Burger'].includes(saved.held)?saved.held:'';state.cook=Math.max(0,Math.min(RULES.cookSeconds,Number(saved.cook)||0));state.ready=state.cook===0&&saved.ready===true;const owned=land.owned('player');state.plotId=owned?.id||null;if(owned&&state.tier>0){relocatePlayer(owned)}else if(state.tier>0){px=2.15;pz=2.8}state.served=saved.served||0;state.reputation=reputation(saved.reputation);storedFood=Array(Math.min(3,Math.max(0,Math.floor(Number(saved.storedFood)||0)))).fill('Burger');rebuild();for(const f of saved.furniture)if(prices[f.kind]&&Number.isFinite(f.x)&&Number.isFinite(f.z)){let x=f.x,z=f.z;const radius=f.kind==='table'?.55:.35;const free=(a,b)=>Math.abs(a)<=W()/2-.7&&b>=-1.8&&b<=D()/2-.65&&!isReserved(a,b,radius)&&!furniture.some(o=>Math.hypot(a-o.x,b-o.z)<(o.kind==='table'||f.kind==='table'?.90:.68));if(!free(x,z)){let best=null;for(let a=-W()/2+1;a<=W()/2-1;a+=.5)for(let b=-1.5;b<=D()/2-.65;b+=.5)if(free(a,b)&&(!best||Math.hypot(a-x,b-z)<best.dist))best={a,b,dist:Math.hypot(a-x,b-z)};if(!best){state.cash+=prices[f.kind];continue}x=best.a;z=best.b}furnish(f.kind,x,z,false,Number.isFinite(f.rot)?f.rot:0)}}}catch(e){console.warn(e)}
+try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&saved.v===1&&Number.isFinite(saved.cash)&&[0,1,2,3,4].includes(saved.tier)&&Array.isArray(saved.furniture)){state.cash=Math.max(0,saved.cash);state.tier=saved.tier;state.ingredients=restoreIngredients(saved.ingredients,state.tier);state.held=['Zutaten','Burger'].includes(saved.held)?saved.held:'';state.cook=Math.max(0,Math.min(RULES.cookSeconds,Number(saved.cook)||0));state.ready=state.cook===0&&saved.ready===true;const owned=land.owned('player');state.plotId=owned?.id||null;if(owned&&state.tier>0){relocatePlayer(owned)}else if(state.tier>0){relocatePlayer(TOWN.starts.player)}state.served=saved.served||0;state.reputation=reputation(saved.reputation);storedFood=Array(Math.min(3,Math.max(0,Math.floor(Number(saved.storedFood)||0)))).fill('Burger');rebuild();for(const f of saved.furniture)if(prices[f.kind]&&Number.isFinite(f.x)&&Number.isFinite(f.z)){let x=f.x,z=f.z;const radius=f.kind==='table'?.55:.35;const free=(a,b)=>Math.abs(a)<=W()/2-.7&&b>=-1.8&&b<=D()/2-.65&&!isReserved(a,b,radius)&&!furniture.some(o=>Math.hypot(a-o.x,b-o.z)<(o.kind==='table'||f.kind==='table'?.90:.68));if(!free(x,z)){let best=null;for(let a=-W()/2+1;a<=W()/2-1;a+=.5)for(let b=-1.5;b<=D()/2-.65;b+=.5)if(free(a,b)&&(!best||Math.hypot(a-x,b-z)<best.dist))best={a,b,dist:Math.hypot(a-x,b-z)};if(!best){state.cash+=prices[f.kind];continue}x=best.a;z=best.b}furnish(f.kind,x,z,false,Number.isFinite(f.rot)?f.rot:0)}}}catch(e){console.warn(e)}
 mapBoard=makeTownMap(civic.mapMount,0,0,townBuildings,competition.rivals,()=>state.tier,tag,()=>state.reputation,land,playerSite,true,()=>state.powered!==false);
-function save(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,power:power.snapshot(),cash:state.cash,tier:state.tier,ingredients:state.ingredients,held:state.held,cook:state.cook,ready:state.ready,served:state.served,reputation:state.reputation,storedFood:storedFood.length,land:land.snapshot(),rivals:competition.snapshot(),furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,townSeed:TOWN.seed,power:power.snapshot(),cash:state.cash,tier:state.tier,ingredients:state.ingredients,held:state.held,cook:state.cook,ready:state.ready,served:state.served,reputation:state.reputation,storedFood:storedFood.length,land:land.snapshot(),rivals:competition.snapshot(),furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
 function select(k){if(k&&!buildMode)setBuildMode(true,false);state.selected=k;rotation=0;rebuildGhost(k);$('rotateFurniture').hidden=!k;document.querySelectorAll('[data-buy]').forEach(b=>b.classList.toggle('active',!!k&&b.dataset.buy===k));$('use').textContent=k?'Platzieren':buildMode?'Möbel wählen':'Benutzen';$('use').disabled=buildMode&&!k;if(k)say(names[k]+' auswählen: Ziele auf den Boden im Gästebereich.')}
 let guestSerial=0,paidSerial=0;
 function tableFor(c){return furniture.filter(t=>t.kind==='table'&&Math.hypot(t.x-c.x,t.z-c.z)<1.9).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]}
@@ -250,7 +255,7 @@ function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wäh
 }
 function plotAction(id){const p=PLOTS.find(p=>p.id===id);if(!p)return;const owner=land.owner(p);if(owner&&owner!=='player')return say('Dieses Grundstück ist bereits vergeben.');if(state.tier>0)return say('Du hast bereits einen festen Imbiss. Weitere Filialen folgen später.');if(!owner){if(land.owned('player'))return say('Du besitzt bereits einen Bauplatz.');if(state.cash<LAND_PRICE)return say('Grundstück kostet '+LAND_PRICE+' €.');if(!confirm('Grundstück '+id.slice(1)+' für '+LAND_PRICE+' € kaufen?'))return;if(land.buy(id,state)){plots.sync();mapBoard.draw();save();say('Grundstück gekauft! Spare '+BUILD_PRICE+' € für den Imbiss.')}return}if(state.cash<BUILD_PRICE)return say('Imbissbau kostet '+BUILD_PRICE+' €.');if(guests.some(g=>g.paid&&g.stage!=='leave'))return say('Warte, bis die zahlenden Gäste gegessen haben.');if(!confirm('Für '+BUILD_PRICE+' € einen Imbiss bauen und den Stand umziehen?'))return;const built=land.build(state);if(!built)return;for(const g of [...guests])remove(g);relocatePlayer(built);rebuild();plots.sync();save();say('Dein eigener Imbiss ist eröffnet! Jetzt Tische und Stühle kaufen.')}
 function expand(){if(menuOpen||!buildMode)return;if(state.tier===0)return say('Kaufe zuerst ein freies Grundstück am Schild (300 €) und errichte dort einen Imbiss (500 €).');if(state.tier===RULES.maxTier)return say('Größte Restaurantstufe erreicht.');const cost=expandCost(state.tier);if(state.cash<cost)return say('Ausbau kostet '+cost+' €.');state.cash-=cost;state.tier++;rebuild();for(const g of guests)if(g.stage==='queue')g.entered=true;save();say('Restaurant erfolgreich erweitert!')}
-function collision(x,z){if(Math.abs(x)>53.5||Math.abs(z)>58)return true;const r=.28;return [...walls,...rivalBuildings.bounds(),...[...restaurantWalls,...furniture.map(f=>({x:f.x,z:f.z,w:f.kind==='table'?1.08:.56,d:f.kind==='table'?1.08:.56}))].map(b=>worldBounds(playerSite(),b.x,b.z,b.w,b.d))].some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)}
+function collision(x,z){if(Math.abs(x)>TOWN.half||Math.abs(z)>58)return true;const r=.28;return [...walls,...rivalBuildings.bounds(),...[...restaurantWalls,...furniture.map(f=>({x:f.x,z:f.z,w:f.kind==='table'?1.08:.56,d:f.kind==='table'?1.08:.56}))].map(b=>worldBounds(playerSite(),b.x,b.z,b.w,b.d))].some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)}
 function move(dx,dz){if(!collision(px+dx,pz))px+=dx;if(!collision(px,pz+dz))pz+=dz}
 const keys=new Set();let stick={x:0,y:0,id:null},look=null;
 

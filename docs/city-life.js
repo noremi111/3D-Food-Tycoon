@@ -1,3 +1,4 @@
+import {overlapsPlot} from './land-plots.js?v=10';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest} from './guest-model.js?v=4';
 import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=9';
@@ -80,8 +81,8 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  for(let i=0;i<9;i++){
   const x=(i-4)*12;
   if(crossings.some(c=>Math.abs(x-c)<.1))continue;
-  if(types[i]){facade(fixed,x,27,types[i],block);record(x,27,9,7.6,types[i])}else house(x,27,i);
-  if(![1,4,7].includes(i))house(x,[0,8].includes(i)?-30:-18,i+2);
+  if(types[i]){let xx=x,zz=27;if(overlapsPlot(xx,zz,9,7.6)){zz=24;xx=x<0?-13:13;if(types[i]==='rental'||types[i]==='cinema'){xx=x<0?-13:13;zz=5}}if(!overlapsPlot(xx,zz,9,7.6)){facade(fixed,xx,zz,types[i],block);record(xx,zz,9,7.6,types[i])}}else if(!overlapsPlot(x,27,7.6,7.5))house(x,27,i);
+  if(![1,4,7].includes(i)){const z=[0,8].includes(i)?-30:-18;if(!overlapsPlot(x,z,7.6,7.5))house(x,z,i+2)}
   for(const z of [8.65,21.45]){if(z<10&&Math.abs(x+4)<14)continue;treeGuard(fixed,x+4,z,block)}
   if(i%2===0){bench(fixed,x-2,21.35,1,block);if(Math.abs(x-2)>14)bench(fixed,x-2,8.85,-1,block)}
   if(i%3===0){hydrant(fixed,x+1,19.25,block);if(Math.abs(x+1)>13)hydrant(fixed,x+1,10.9,block)}

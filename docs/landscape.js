@@ -31,7 +31,7 @@ function tunnel(p,side,block){
  const cn=document.createElement('canvas');cn.width=256;cn.height=128;const ctx=cn.getContext('2d');ctx.fillStyle='#374952';ctx.fillRect(0,0,256,128);ctx.fillStyle='#f6ead2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 31px system-ui';ctx.fillText('TUNNEL',128,42);ctx.font='bold 18px system-ui';ctx.fillText('KEIN FUSSWEG',128,89);const tex=new T.CanvasTexture(cn);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.4,1.05),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,7.05,.73);root.add(sign);
  block(side*53.8,15,.55,10.8);
 }
-export function addLandscape(scene,block){
+export function addLandscape(scene,block,record=()=>{}){
  const p=group(scene,0,0,0);
  box(p,0,-.28,0,340,.30,340,0x829e68);
  for(let i=0;i<11;i++){const x=-130+i*26;hill(p,x,-92-(i%3)*12,66,54,24+(i*7%16),[0x718f83,0x829b83,0x8ba18e][i%3]);hill(p,x,99+(i%4)*8,66,58,27+(i*11%21),[0x80978e,0x739085,0x91a393][i%3])}
@@ -41,7 +41,7 @@ export function addLandscape(scene,block){
  const palette=[0xc9c0ad,0xb7c2b9,0xc3b3a5,0xaebbc1,0xd4c4a8];
  for(const z of [-51,49,66])for(let i=0;i<13;i++){
  const x=(i-6)*10.2+(z===66?4:0),h=5+(i*13+Math.abs(z))%10,w=6+(i%3);
- if(Math.abs(x)<53&&Math.abs(z)<58)block(x,z,w,7);box(p,x,h/2,z,w,h,7,palette[(i+Math.abs(z))%5]);box(p,x,h+.13,z,w+.25,.26,7.25,0x7d8580);
+ if(Math.abs(x)<53&&Math.abs(z)<58){block(x,z,w,7);record(x,z,w,7,'Stadtgebäude')}box(p,x,h/2,z,w,h,7,palette[(i+Math.abs(z))%5]);box(p,x,h+.13,z,w+.25,.26,7.25,0x7d8580);
  for(let floor=1;floor<h-1;floor+=2.1)for(const side of [-1,1])box(p,x,floor,z+side*3.53,w*.76,.65,.065,0x718b90);
  }
  p.updateMatrixWorld(true);

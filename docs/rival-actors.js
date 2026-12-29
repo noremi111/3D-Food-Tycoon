@@ -49,7 +49,7 @@ export function createRivalActors(scene,rivals){
   const owner=operator(root,a,i);const grill=group(root);const food=makeBurger(grill);food.plate.scale.setScalar(.94);const clock=sprite(grill,'Grill');clock.position.set(0,.65,0);clock.scale.set(.85,.21,1);
   return {a,root,owner,visitors:new Map(),grill,food,clock,lastClock:''}
  });
- function tick(dt,px,pz){
+ function tick(dt,px,pz,debug=false){
   for(const s of shops){
    const {a,root,owner}=s,w=a.worker,t=w.task,working=w.phase==='work',visible=!!a.excursion||Math.hypot(a.x-px,a.z-pz)<43;
    root.position.set(a.x,0,a.z);root.rotation.y=a.rotation;root.visible=visible;
@@ -68,11 +68,12 @@ export function createRivalActors(scene,rivals){
    }
    owner.meal.plate.visible=t?.kind==='serve';owner.tool.visible=t?.kind==='grill'&&working;
    const label=a.excursion?a.excursion.label:a.powered===false?'Stromausfall':t?(t.kind==='build'?buildLabel[t.plan.kind]:taskLabel[t.kind]):a.cook>0?'Burger grillt':'Bereit';
-   if(label!==owner.last){owner.last=label;owner.sign.material.map=badgeTexture(a.owner+' · '+label,'task');owner.sign.material.needsUpdate=true}
+   owner.sign.visible=debug;
+   if(debug&&label!==owner.last){owner.last=label;owner.sign.material.map=badgeTexture(a.owner+' · '+label,'task');owner.sign.material.needsUpdate=true}
    const gp=grillPosition(a.tier);s.grill.position.set(gp.x,1.14,gp.z);s.food.plate.visible=a.cook>0||a.stock>0;
    s.food.food.scale.setScalar(a.cook>0?.83:1);
-   s.clock.visible=a.cook>0&&a.powered!==false;
-   const clockText='Grill '+Math.ceil(a.cook)+' s';if(a.cook>0&&clockText!==s.lastClock){s.lastClock=clockText;s.clock.material.map=badgeTexture(clockText,'task');s.clock.material.needsUpdate=true}
+   s.clock.visible=debug&&a.cook>0&&a.powered!==false;
+   const clockText='Grill '+Math.ceil(a.cook)+' s';if(debug&&a.cook>0&&clockText!==s.lastClock){s.lastClock=clockText;s.clock.material.map=badgeTexture(clockText,'task');s.clock.material.needsUpdate=true}
    for(const g of a.customers){
     let v=s.visitors.get(g.id);if(!v){v=visitor(root,g.id+(a.id==='dock'?0:100));s.visitors.set(g.id,v)}
     v.rig.root.position.set(g.x,.12,g.z);v.rig.root.rotation.y=g.angle;

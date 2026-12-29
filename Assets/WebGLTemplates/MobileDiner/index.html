@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>3D Food Tycoon</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#16252b;color:white;font:16px system-ui;overscroll-behavior:none;touch-action:none}#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}#status{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:#16252b}progress{width:min(70vw,360px)}#full{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));padding:8px 12px;border:0;border-radius:8px;background:#172a31dd;color:white;font:14px system-ui;display:none}
+</style></head><body>
+<canvas id="game" tabindex="0"></canvas><div id="status"><h2>3D Food Tycoon</h2><p id="msg">Loading kitchen...</p><progress id="progress" max="1" value="0"></progress></div><button id="full">Fullscreen</button>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script>
+const canvas=document.getElementById('game'), status=document.getElementById('status'),msg=document.getElementById('msg'),progress=document.getElementById('progress');
+const base='Build/'; const touch=navigator.maxTouchPoints>0;
+const config={dataUrl:base+'{{{ DATA_FILENAME }}}',frameworkUrl:base+'{{{ FRAMEWORK_FILENAME }}}',codeUrl:base+'{{{ CODE_FILENAME }}}',streamingAssetsUrl:'StreamingAssets',companyName:'Food Tycoon',productName:'3D Food Tycoon',productVersion:'0.2',devicePixelRatio:touch?Math.min(window.devicePixelRatio||1,1.25):Math.min(window.devicePixelRatio||1,2)};
+function fail(e){status.style.display='grid';msg.textContent='Game could not start: '+String(e);progress.style.display='none'}
+if(typeof createUnityInstance!=='function')fail('Loader not available. Serve the full build over HTTP(S).');
+else createUnityInstance(canvas,config,p=>{progress.value=p;msg.textContent='Loading '+Math.round(p*100)+'%'}).then(game=>{status.style.display='none';const b=document.getElementById('full');b.style.display='block';b.onclick=async()=>{try{if(!document.fullscreenElement&&canvas.requestFullscreen){await canvas.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}else if(!document.fullscreenElement)game.SetFullscreen(1);else await document.exitFullscreen()}catch(e){console.warn(e)}}}).catch(fail);
+</script></body></html>

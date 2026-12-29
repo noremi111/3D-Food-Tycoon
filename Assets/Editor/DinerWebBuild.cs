@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 public static class DinerWebBuild {
+ public static void BuildCI(){try{Build();if(!File.Exists("Builds/WebGL/index.html"))throw new System.Exception("Missing WebGL output.");EditorApplication.Exit(0);}catch(System.Exception e){Debug.LogException(e);EditorApplication.Exit(1);}}
  [MenuItem("Food Tycoon/Build Mobile WebGL")]
  public static void Build(){
   if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL,BuildTarget.WebGL))

@@ -1,0 +1,2 @@
+# Manual playtest
+Open the project in Unity 2022.3 LTS. Use Food Tycoon > Open Demo Scene, then Play. WASD movement, mouse look, E interact, 1/2/3 furniture, left click place, right click cancel, U expand, Escape toggle cursor. Buy a table and chair in the dining area; wait for guest, take order, collect ingredients at fridge, cook at grill, pick up and serve guest. Verify cash and seat availability, blocked placement, guest timeout, expansion, and no movement of world geometry. Editor/runtime tests remain pending.

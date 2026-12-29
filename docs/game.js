@@ -3,6 +3,7 @@ import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=4';
 import {createKitchenEffects} from './kitchen-effects.js?v=5';
 import {createCityLife} from './city-life.js?v=5';
 const $=id=>document.getElementById(id);
+let menuOpen=true,hasPlayed=false,buildMode=false,hasSave=false;
 const touch=navigator.maxTouchPoints>0;document.body.classList.toggle('touch',touch);
 const renderer=new T.WebGLRenderer({antialias:!touch,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.25:1.75));renderer.setSize(innerWidth,innerHeight);
@@ -57,11 +58,11 @@ function furnitureModel(kind){let group=new T.Group();
 function furnish(kind,x,z,charge=true,rot=0){if(charge)state.cash-=prices[kind];const group=furnitureModel(kind);group.position.set(x,.12,z);group.rotation.y=rot;scene.add(group);const f={kind,x,z,group,rot};furniture.push(f);if(kind==='plant')state.decor++;group.traverse(o=>{if(o.isMesh)tag(o,names[kind],'furniture',f)});return f;}
 let preview=null,rotation=0;const ghostMat=new T.MeshBasicMaterial({color:0x79ffa4,transparent:true,opacity:.43,depthWrite:false});
 function rebuildGhost(kind){if(preview)scene.remove(preview);preview=kind?furnitureModel(kind):null;if(preview){preview.traverse(o=>{if(o.isMesh)o.material=ghostMat});preview.visible=false;scene.add(preview)}}
-function rotateFurniture(){if(!state.selected)return;rotation=(rotation+Math.PI/4)%(Math.PI*2);say('Ausrichtung: '+Math.round(rotation*180/Math.PI)+'°');}
+function rotateFurniture(){if(menuOpen||!buildMode||!state.selected)return;rotation=(rotation+Math.PI/4)%(Math.PI*2);say('Ausrichtung: '+Math.round(rotation*180/Math.PI)+'°');}
 const storeKey='food-tycoon-browser-v1';
 try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&saved.v===1&&Number.isFinite(saved.cash)&&[1,2,3,4].includes(saved.tier)&&Array.isArray(saved.furniture)){state.cash=Math.max(0,saved.cash);state.tier=saved.tier;state.served=saved.served||0;rebuild();for(const f of saved.furniture)if(prices[f.kind]&&Number.isFinite(f.x)&&Number.isFinite(f.z))furnish(f.kind,f.x,f.z,false,Number.isFinite(f.rot)?f.rot:0)}}catch(e){console.warn(e)}
 function save(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,cash:state.cash,tier:state.tier,served:state.served,furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
-function select(k){state.selected=k;rotation=0;rebuildGhost(k);$('rotateFurniture').hidden=!k;document.querySelectorAll('[data-buy]').forEach(b=>b.classList.toggle('active',!!k&&b.dataset.buy===k));$('use').textContent=k?'Platzieren':'Benutzen';if(k)say(names[k]+' auswählen: Ziele auf den Boden im Gästebereich.')}
+function select(k){if(k&&!buildMode)setBuildMode(true,false);state.selected=k;rotation=0;rebuildGhost(k);$('rotateFurniture').hidden=!k;document.querySelectorAll('[data-buy]').forEach(b=>b.classList.toggle('active',!!k&&b.dataset.buy===k));$('use').textContent=k?'Platzieren':buildMode?'Möbel wählen':'Benutzen';$('use').disabled=buildMode&&!k;if(k)say(names[k]+' auswählen: Ziele auf den Boden im Gästebereich.')}
 let guestSerial=0;
 function tableFor(c){return furniture.filter(t=>t.kind==='table'&&Math.hypot(t.x-c.x,t.z-c.z)<1.9).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]}
 function guestSeat(){return furniture.find(c=>c.kind==='chair'&&tableFor(c)&&!guests.some(g=>g.seat===c))}
@@ -100,7 +101,7 @@ function target(){ray.setFromCamera(center,camera);ray.far=4;const hits=ray.inte
 function placement(allowInvalid=false){ray.setFromCamera(center,camera);if(!ray.ray.intersectPlane(plane,point)||camera.position.distanceTo(point)>5)return null;let x=Math.round(point.x*2)/2,z=Math.round(point.z*2)/2;
  const valid=Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&Math.hypot(x-px,z-pz)>=.85&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
  return valid||allowInvalid?{x,z,valid}:null}
-function act(){if(state.selected){const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.');return}
+function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wähle zuerst ein Möbelstück.');if(state.selected){const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.');return}
  let t=target();if(!t?.type)return say('Ziele auf einen Gast oder ein Küchengerät.');
  if(t.type==='guest'){let g=t.ref;if(g.stage==='eat')return say('Der Gast genießt sein Essen.');if(g.stage!=='seated')return say('Der Gast setzt sich zuerst hin.');if(!g.order){g.order=true;g.mood='happy';say('Bestellung: Burger. Zutaten aus dem Kühlschrank holen.')}else if(!deliver(g))say('Dieser Gast wartet auf einen Burger.');return}
  if(t.type==='furniture'&&t.ref.kind==='table'&&state.held==='Burger'){const g=guests.find(g=>g.table===t.ref&&g.stage==='seated'&&g.order);if(g&&deliver(g))return;say('An diesem Tisch wartet keine Burger-Bestellung.');return}
@@ -108,29 +109,64 @@ function act(){if(state.selected){const p=placement(),k=state.selected;if(!p)ret
  else if(t.type==='grill'){if(state.held==='Zutaten'&&!state.ready&&!state.cook){kitchen.trigger('grill');state.held='';state.cook=5;say('Burger wird gebraten…')}else if(state.ready&&!state.held){kitchen.trigger('pickup');state.held='Burger';state.ready=false;say('Burger fertig. Serviere ihn dem Gast.')}else say('Grill: Zutaten benötigt oder noch in Arbeit.')}
  else say('Serviere direkt beim Gast.');
 }
-function expand(){if(state.tier===4)return say('Größte Restaurantstufe erreicht.');const cost=state.tier*200;if(state.cash<cost)return say('Ausbau kostet '+cost+' €.');state.cash-=cost;state.tier++;rebuild();save();say('Restaurant erfolgreich erweitert!')}
+function expand(){if(menuOpen||!buildMode)return;if(state.tier===4)return say('Größte Restaurantstufe erreicht.');const cost=state.tier*200;if(state.cash<cost)return say('Ausbau kostet '+cost+' €.');state.cash-=cost;state.tier++;rebuild();save();say('Restaurant erfolgreich erweitert!')}
 function collision(x,z){if(Math.abs(x)>58||Math.abs(z)>58)return true;const r=.28;return [...walls,...restaurantWalls,...furniture.map(f=>({x:f.x,z:f.z,w:f.kind==='table'?1.08:.56,d:f.kind==='table'?1.08:.56}))].some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)}
 function move(dx,dz){if(!collision(px+dx,pz))px+=dx;if(!collision(px,pz+dz))pz+=dz}
 const keys=new Set();let stick={x:0,y:0,id:null},look=null;
+
+function setBuildMode(active,announce=true){
+ buildMode=active;$('shop').hidden=!active;$('buildLabel').hidden=!active;$('expand').hidden=!active;
+ $('buildMode').classList.toggle('active',active);$('buildMode').setAttribute('aria-pressed',String(active));
+ if(!active){select('');marker.visible=false}else{$('use').textContent=state.selected?'Platzieren':'Möbel wählen';$('use').disabled=!state.selected}
+ if(announce)say(active?'Baumodus aktiv. Wähle ein Möbelstück oder den Ausbau.':'Interaktionsmodus aktiv.');
+}
+function setControls(open){$('controlsPanel').hidden=!open;$('menuButtons').hidden=open;}
+function resetInput(){keys.clear();if(stick.id!==null&&$('stick').hasPointerCapture(stick.id))$('stick').releasePointerCapture(stick.id);clearStick();if(look&&canvas.hasPointerCapture(look.id))canvas.releasePointerCapture(look.id);look=null}
+function openMenu(){
+ if(hasPlayed)save();resetInput();menuOpen=true;
+ if(document.pointerLockElement===canvas)document.exitPointerLock?.();
+ $('hud').hidden=true;$('mainMenu').hidden=false;setControls(false);
+ $('menuPlay').textContent=hasPlayed||hasSave?'Fortsetzen':'Spielen';
+ $('menuPlay').focus({preventScroll:true});
+}
+function resumeGame(){setControls(false);menuOpen=false;hasPlayed=true;$('mainMenu').hidden=true;$('hud').hidden=false;resetInput();last=performance.now();save();if(!touch)canvas.focus({preventScroll:true});}
+function newGame(){
+ if((hasPlayed||hasSave)&&!confirm('Den bisherigen Spielstand löschen und neu beginnen?'))return;
+ try{localStorage.removeItem(storeKey)}catch(e){console.warn(e)}
+ location.reload();
+}
+async function toggleFull(){
+ try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();if(touch&&screen.orientation?.lock)try{await screen.orientation.lock('landscape')}catch(e){console.debug(e)}}else await document.exitFullscreen()}
+ catch(e){if(!menuOpen)say('Vollbild wird vom Browser nicht unterstützt.');else $('menuFull').textContent='Vollbild nicht verfügbar';}
+}
+try{const old=JSON.parse(localStorage.getItem(storeKey));hasSave=old?.v===1&&Number.isFinite(old.cash)&&Array.isArray(old.furniture)}catch(e){}
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function turn(dx,dy){yaw-=dx*.0035;pitch=clamp(pitch-dy*.0035,-1.35,1.35)}
 function stickAt(e){let r=$('stick').getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.37),y=(e.clientY-r.top-r.height/2)/(r.height*.37),l=Math.max(1,Math.hypot(x,y));stick.x=x/l;stick.y=y/l;$('knob').style.transform='translate(calc(-50% + '+stick.x*28+'px),calc(-50% + '+stick.y*28+'px))'}
-$('stick').addEventListener('pointerdown',e=>{if(stick.id!==null)return;stick.id=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickAt(e)});
+$('stick').addEventListener('pointerdown',e=>{if(menuOpen||stick.id!==null)return;stick.id=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickAt(e)});
 $('stick').addEventListener('pointermove',e=>{if(e.pointerId===stick.id)stickAt(e)});
 function clearStick(e){if(!e||e.pointerId===stick.id){stick={x:0,y:0,id:null};$('knob').style.transform='translate(-50%,-50%)'}}
 for(const n of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(n,clearStick);
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(document.pointerLockElement!==canvas)canvas.requestPointerLock?.();else if(state.selected)act();return}if(!look){look={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}});
+canvas.addEventListener('pointerdown',e=>{if(menuOpen)return;if(e.pointerType==='mouse'){if(document.pointerLockElement!==canvas)canvas.requestPointerLock?.();else if(state.selected)act();return}if(!look){look={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}});
 canvas.addEventListener('pointermove',e=>{if(look?.id===e.pointerId){turn(e.clientX-look.x,e.clientY-look.y);look.x=e.clientX;look.y=e.clientY}});
 for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,e=>{if(look?.id===e.pointerId)look=null});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)turn(e.movementX,e.movementY)});
-addEventListener('keydown',e=>{keys.add(e.code);if(e.repeat)return;if(e.code==='KeyE')act();if(e.code==='KeyU')expand();if(e.code==='KeyR')rotateFurniture();if(e.code==='Digit1')select('table');if(e.code==='Digit2')select('chair');if(e.code==='Digit3')select('plant');if(e.code==='Escape')select('')});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();clearStick();look=null});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();clearStick();look=null;save()}});
-document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>select(b.dataset.buy));$('use').onclick=act;$('rotateFurniture').onclick=rotateFurniture;$('expand').onclick=expand;$('reset').onclick=()=>{if(confirm('Spielstand wirklich löschen?')){localStorage.removeItem(storeKey);location.reload()}};$('full').onclick=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();if(touch&&screen.orientation?.lock)await screen.orientation.lock('landscape')}else await document.exitFullscreen()}catch(e){say('Vollbild wird vom Browser nicht unterstützt.')}};
+document.addEventListener('mousemove',e=>{if(!menuOpen&&document.pointerLockElement===canvas)turn(e.movementX,e.movementY)});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat){if(menuOpen){if(!$('controlsPanel').hidden)setControls(false);else if(hasPlayed)resumeGame()}else if(buildMode)setBuildMode(false);else openMenu();return}if(menuOpen)return;keys.add(e.code);if(e.repeat)return;if(e.code==='KeyE')act();if(e.code==='KeyB')setBuildMode(!buildMode);if(e.code==='KeyU')expand();if(e.code==='KeyR')rotateFurniture();if(e.code==='Digit1')select('table');if(e.code==='Digit2')select('chair');if(e.code==='Digit3')select('plant')});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();clearStick();look=null});document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(hasPlayed)save()}});
+document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{if(!menuOpen&&buildMode)select(b.dataset.buy)});
+$('use').onclick=act;$('rotateFurniture').onclick=rotateFurniture;$('expand').onclick=expand;
+$('buildMode').onclick=()=>{if(!menuOpen)setBuildMode(!buildMode)};
+$('pauseMenu').onclick=openMenu;$('menuPlay').onclick=resumeGame;$('menuNew').onclick=newGame;
+$('menuControls').onclick=()=>setControls(true);$('closeControls').onclick=()=>setControls(false);
+$('full').onclick=toggleFull;$('menuFull').onclick=toggleFull;
+
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let last=performance.now(),hud=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  if(document.hidden)return;
  if(touch&&innerHeight>innerWidth)return;
+ if(menuOpen){renderer.render(scene,camera);return;}
  let side=stick.x+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),forward=-stick.y+(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0);let n=Math.max(1,Math.hypot(side,forward));side/=n;forward/=n;
  move((Math.cos(yaw)*side-Math.sin(yaw)*forward)*3.6*dt,(-Math.sin(yaw)*side-Math.cos(yaw)*forward)*3.6*dt);
  camera.position.set(px,1.74,pz);camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();
@@ -143,4 +179,5 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
  city.tick(dt,px,pz);kitchen.tick(dt,state,Math.min(1,Math.hypot(side,forward)));
  renderer.render(scene,camera);kitchen.render(renderer,camera);
 }
-say(state.notice);$('loading').hidden=true;requestAnimationFrame(frame);
+camera.position.set(px,1.74,pz);camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();canvas.tabIndex=0;
+say(state.notice);setBuildMode(false,false);openMenu();$('loading').hidden=true;requestAnimationFrame(frame);

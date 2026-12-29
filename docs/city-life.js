@@ -1,6 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest} from './guest-model.js?v=4';
-const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,10,7),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,6);
+import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=7';
+const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,6);
 const materials=new Map();
 function material(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)}
 function part(p,x,y,z,w,h,d,c,geo=cube){const m=new T.Mesh(geo,material(c));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
@@ -14,8 +15,8 @@ function sign(p,text,x,y,z,w,h,bg,fg=0xffffff){
 function facade(world,x,z,kind,block){
  const p=group(world,x,0,z);p.rotation.y=Math.PI; // all storefronts face the road from the south sidewalk
  const h=kind==='bank'?6.1:kind==='cinema'?5.4:3.8,w=9.0,d=7.6,front=d/2;
- const colors={bank:0xd9d3be,market:0xe9d9b3,cinema:0x9d5e51,rental:0xb3cad1};
- const accent={bank:0x374b56,market:0x477748,cinema:0x53334d,rental:0x355f87};
+ const colors={bank:0xe3dbc6,market:0xeeddbb,cinema:0xc07b65,rental:0xb8ced0};
+ const accent={bank:0x425c64,market:0x568355,cinema:0x754459,rental:0x467c94};
  part(p,0,h/2,0,w,h,d,colors[kind]);block(x,z,w,d);
  part(p,0,h+.16,0,w+.3,.32,d+.3,accent[kind]);
  part(p,0,.24,front+.05,w,.45,.17,0x93928a);
@@ -41,17 +42,17 @@ function facade(world,x,z,kind,block){
  }
  if(kind!=='rental'&&kind!=='cinema')for(let i of [-2.6,2.6]){part(p,i,1.65,front+.08,2,1.6,.12,0x668d9a);part(p,i,1.65,front+.15,.07,1.6,.06,0xece7d7)}
  part(p,0,1.09,front+.09,1.4,2.08,.12,0x344c56);part(p,0,1.25,front+.17,1.1,1.5,.06,0x779ca8);part(p,.44,1.1,front+.23,.045,.30,.055,0xe6d6ad);
+ addShopTrim(p,w,h,front,accent[kind]);
 }
 function treeGuard(p,x,z,block){
  const g=group(p,x,0,z);part(g,0,.09,0,1.55,.18,1.55,0x8e9584);part(g,0,.195,0,1.39,.035,1.39,0x776a4b);
- part(g,0,.98,0,.13,1.76,.13,0x765741,cyl);
- part(g,0,2.14,0,.93,1.08,.90,0x60884c,sphere);part(g,-.45,1.89,.12,.65,.77,.61,0x7ba255,sphere);part(g,.45,2.06,-.12,.62,.83,.68,0x4f7c4a,sphere);
+ const seed=Math.abs(Math.round(x*13+z*11));makeTreeCrown(g,seed%4,.86+(seed%7)*.075);contactShadow(g,0,0,2.45,2.15,.202);
  for(let a of [-1,1])for(let b of [-1,1])part(g,a*.70,.39,b*.70,.045,.54,.045,0x46584e);
- for(const a of [-1,1]){part(g,a*.70,.52,0,.04,.055,1.4,0x46584e);part(g,0,.52,a*.70,1.4,.055,.04,0x46584e)}
+ for(const a of [-1,1]){part(g,a*.70,.52,0,.04,.055,1.4,0x46584e);part(g,0,.52,a*.70,1.4,.055,.04,0x46584e);for(const k of [-.42,0,.42]){part(g,a*.70,.36,k,.028,.33,.028,0x46584e);part(g,k,.36,a*.70,.028,.33,.028,0x46584e)}}
  block(x,z,1.5,1.5);
 }
 function bench(p,x,z,side,block){
- const g=group(p,x,.12,z);g.rotation.y=side===1?Math.PI:0;
+ const g=group(p,x,.12,z);g.rotation.y=side===1?Math.PI:0;contactShadow(g,0,0,1.85,.94,.037);
  for(let i=0;i<3;i++){part(g,0,.44,-.17+i*.17,1.45,.065,.15,0xa4784c);part(g,0,.62+i*.115,-.25,1.45,.08,.07,0xa4784c)}
  for(let s of [-1,1]){part(g,s*.57,.23,0,.085,.46,.40,0x465352);part(g,s*.57,.68,-.25,.06,.65,.06,0x465352);part(g,s*.57,.64,.0,.08,.08,.38,0x465352)}
  block(x,z,1.6,.63);
@@ -70,7 +71,7 @@ function car(p,color){
 // Batch immutable meshes by material and geometry; leave signs separate.
 function batch(p){
  p.updateMatrixWorld(true);const buckets=new Map(),inv=p.matrixWorld.clone().invert();
- p.traverse(o=>{if(!o.isMesh||o.material.map)return;const k=o.geometry.uuid+o.material.uuid;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)});
+ p.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material.map||o.material.transparent)return;const k=o.geometry.uuid+o.material.uuid;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)});
  for(const list of buckets.values()){if(list.length<3)continue;const first=list[0],inst=new T.InstancedMesh(first.geometry,first.material,list.length);list.forEach((o,i)=>{inst.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));o.removeFromParent()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();p.add(inst)}
 }
 export function createCityLife(scene,world,block,house,mobile){
@@ -80,15 +81,16 @@ export function createCityLife(scene,world,block,house,mobile){
   const x=(i-4)*12;
   if(types[i])facade(fixed,x,27,types[i],block);else house(x,27,i);
   if(i!==4)house(x,-18,i+2);
-  for(const z of [8.9,21.45]){if(z<10&&Math.abs(x+4)<14)continue;treeGuard(fixed,x+4,z,block)}
+  for(const z of [8.65,21.45]){if(z<10&&Math.abs(x+4)<14)continue;treeGuard(fixed,x+4,z,block)}
   if(i%2===0){bench(fixed,x-2,21.35,1,block);if(Math.abs(x-2)>14)bench(fixed,x-2,8.85,-1,block)}
   if(i%3===0){hydrant(fixed,x+1,19.25,block);if(Math.abs(x+1)>13)hydrant(fixed,x+1,10.9,block)}
   for(const z of [11.42,18.58])drain(fixed,x+2.7,z);
+ addStreetDetails(fixed,x-4.1,21.45,i,block);if(Math.abs(x-4.1)>15)addStreetDetails(fixed,x-4.1,8.65,i+1,block);
   if(i%2===0){for(const z of [10.8,19.2]){if(z<12&&Math.abs(x+2)<14)continue;part(fixed,x+2,1.6,z,.11,3.2,.11,0x4c5f58);part(fixed,x+2,3.2,z,.50,.15,.45,0xffe6ad)}}
  }
  // Footpath connectors stay clear of tree pits and street furniture.
  part(fixed,0,.025,7.4,2.1,.06,4.2,0xc1beb1);
- batch(world);
+ batch(world);paveStreet(world);
  const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
  for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-49+i*17,.03,dir===1?13.35:16.65);cars.push(obj)}
  for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-46+i*(92/(mobile?6:10)),.13,i%3===0?9.9:20.3);rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}

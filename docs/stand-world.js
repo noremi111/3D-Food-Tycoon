@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE} from './land-plots.js?v=10';
+import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE} from './land-plots.js?v=10.1';
 import {mat,PAL} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1);
 function part(p,x,y,z,w,h,d,c){const m=new T.Mesh(cube,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
@@ -26,19 +26,20 @@ export function standShell(root,name,color,block){
 export function createPlotWorld(world,land,getShop){
  const root=group(world),signs=[];
  for(const p of PLOTS){
-  const g=group(root,p.x,0,p.z);
-  part(g,0,.012,0,p.w,.055,p.d,0xa9b98b);
-  for(const s of [-1,1]){part(g,s*(p.w/2-.13),.08,0,.20,.14,p.d,0xc8b483);part(g,0,.08,s*(p.d/2-.13),p.w,.14,.20,0xc8b483)}
-  // Sign at front corner, outside the maximum restaurant footprint.
-  const x=-p.w/2+.70,z=p.d/2+.65;
+  const g=group(root,p.x,0,p.z);g.rotation.y=p.rotation;
+  const w=p.frontWidth,d=p.frontDepth;
+  part(g,0,.012,0,w,.055,d,0xa9b98b);
+  for(const s of [-1,1])part(g,s*(w/2-.13),.08,0,.20,.14,d,0xc8b483);
+  part(g,0,.08,-d/2+.13,w,.14,.20,0xc8b483);
+  // Front edge stays open in the middle for a straight pedestrian entrance.
+  for(const side of [-1,1])part(g,side*(w+2.6)/4,.08,d/2-.13,(w-2.6)/2,.14,.20,0xc8b483);
+  part(g,0,.046,d/4,2.4,.035,d/2,0xc1beb1);
+  // Road-facing sign outside the buildable rectangle, on the sidewalk verge.
+  const x=-w/2+1.15,z=d/2+.36;
   for(const side of [-1,1])part(g,x+side*.66,.74,z,.095,1.48,.10,0x73543c);
   const a=sign(g,x,1.43,z+.075,1.75,1.02,['GRUNDSTÜCK '+p.id.slice(1),'FREI · '+LAND_PRICE+' €','Benutzen zum Kaufen'],'#5e7551');
   a.m.userData={label:'Grundstück '+p.id.slice(1),type:'plot',ref:p.id};
   signs.push({p,a,stamp:''});
-  // Gravel access around the plot to the neighboring side street or main road.
-  const edge=p.x===0?0:Math.sign(p.x)*29.0,from=p.x===0?0:p.x-Math.sign(p.x)*p.w/2;
-  if(p.x!==0)part(root,(edge+from)/2,.035,p.z+p.d/2+.65,Math.abs(edge-from)+.6,.07,1.65,0xc1beb1);
-  else{const start=p.z<0?p.z+p.d/2+.65:21.9,end=p.z<0?-5.2:p.z-p.d/2;part(root,0,.035,(start+end)/2,1.8,.07,Math.abs(end-start),0xc1beb1)}
  }
  function sync(){for(const o of signs){const owner=land.owner(o.p),shop=owner?getShop(owner):null,built=shop?.tier>0,stamp=[owner,built].join(':');if(stamp===o.stamp)continue;o.stamp=stamp;const name=owner==='player'?'Dein Grundstück':shop?.name||owner;
   o.a.draw(owner?[name,built?'IMBISS ERRICHTET':'BAUPLATZ · '+BUILD_PRICE+' €',built?'BESETZT':'Benutzen zum Bauen']:['GRUNDSTÜCK '+o.p.id.slice(1),'FREI · '+LAND_PRICE+' €','Benutzen zum Kaufen'],owner?(owner==='player'?'#31774a':'#90463e'):'#5e7551');o.a.m.userData.label=owner?(name+(built?' · bebaut':' · Imbiss bauen')):'Grundstück '+o.p.id.slice(1)+' · '+LAND_PRICE+' €';}}

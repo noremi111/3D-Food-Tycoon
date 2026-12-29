@@ -81,7 +81,7 @@ function buildRig(){
   for(const dist of [...new Set(samples)].sort((a,b)=>a-b)){
    const tip=dist>=len,scale=tip?(dist>len?.31:.57):1-.27*dist/len;
    const rad=r*scale,ry=rad*.84;
-   const pattern=thumb?[[.72,-.72],[1,0],[.72,.72],[0,1],[-.72,.72],[-1,0],[-.72,-.72],[0,-1]]:[[-.72,.72],[0,1],[.72,.72],[1,0],[.72,-.72],[0,-1],[-.72,-.72],[-1,0]];
+   const pattern=thumb?[[-.72,-.72],[-1,0],[-.72,.72],[0,1],[.72,.72],[1,0],[.72,-.72],[0,-1]]:[[-.72,.72],[0,1],[.72,.72],[1,0],[.72,-.72],[0,-1],[-.72,-.72],[-1,0]];
    const center=d.origin.clone().addScaledVector(axis,dist),[ids,ws]=skinAt(d,Math.min(dist,len));
    const next=pattern.map(([u,v])=>vertex(center.x+right.x*u*rad,center.y+v*ry,center.z+right.z*u*rad,ids,ws));
    strip(previous,next);previous=next;

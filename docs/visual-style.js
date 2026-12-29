@@ -85,7 +85,7 @@ function label(p,lines,x,y,z,w,h,bg,fg=0xfff0cc,rotation=0){
  c.fillStyle='#'+fg.toString(16).padStart(6,'0');c.textAlign='center';c.textBaseline='middle';lines.forEach((line,i)=>{c.font=(i===0?'bold 57px':'500 33px')+' system-ui';c.fillText(line,384,lines.length===1?128:68+i*65,690)});
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);m.rotation.y=rotation;m.userData.ownedVisual=true;p.add(m);return m
 }
-export function disposeVisuals(root){root.traverse(o=>{if(o.userData.ownedVisual){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}})}
+export function disposeVisuals(root){root.traverse(o=>{if(o.userData.ownedVisual){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}if(o.userData.ownedTile){o.material.dispose();o.dispose()}})}
 export function dinerArchitecture(shell,w,d,tier,block){
  const p=group(shell);const accent=[0,0xb95c42,0x478d89,0x547c63,0x3e6474][tier],front=d/2,back=-d/2,h=3.3;
  // Continuous floor and grouted, instanced tile surface. Original footprint is retained.

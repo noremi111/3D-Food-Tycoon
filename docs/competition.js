@@ -1,5 +1,5 @@
-import {TOWN} from './town-layout.js?v=13';
-import {STAND,PLOTS,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,sidewalkPoint} from './land-plots.js?v=13';
+import {TOWN} from './town-layout.js?v=13.1';
+import {STAND,PLOTS,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,sidewalkPoint} from './land-plots.js?v=13.1';
 import {INGREDIENT_PRICE,restoreIngredients,takeIngredients,maxPurchase} from './supplies.js?v=12';
 // Shared economic rules and deterministic local-coordinate rival activity.
 export const RULES=Object.freeze({startCash:200,burger:35,ingredients:INGREDIENT_PRICE,cookSeconds:5,eatSeconds:12,patience:100,queue:4,guests:12,rack:3,table:40,chair:20,plant:30,maxTier:4,startReputation:50});

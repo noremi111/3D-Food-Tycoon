@@ -88,9 +88,9 @@ export function createCityLife(scene,world,block,house,mobile){
  }
  // Footpath connectors stay clear of tree pits and street furniture.
  part(fixed,0,.025,7.4,2.1,.06,4.2,0xc1beb1);
- batch(fixed);
+ batch(world);
  const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
- for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=5+Math.random()*1.8;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-49+i*17,.03,dir===1?13.35:16.65);cars.push(obj)}
+ for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-49+i*17,.03,dir===1?13.35:16.65);cars.push(obj)}
  for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-46+i*(92/(mobile?6:10)),.13,i%3===0?9.9:20.3);rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}
  function tick(dt,px,pz){
   for(const c of cars){const p=c.g.position;p.x+=c.dir*c.speed*dt;if(p.x>59)p.x=-59;if(p.x<-59)p.x=59;c.g.visible=Math.hypot(p.x-px,p.z-pz)<65;if(c.g.visible)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}

@@ -4,6 +4,7 @@ on:
     paths:
       - 'docs/index.html'
       - 'docs/game.js'
+      - 'docs/guest-model.js'
       - '.github/workflows/browser-check.yml'
   workflow_dispatch:
 permissions:
@@ -17,7 +18,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --input-type=module --check < docs/game.js
+      - run: |
+          node --input-type=module --check < docs/game.js
+          node --input-type=module --check < docs/guest-model.js
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Launch browser and validate startup
@@ -34,7 +37,10 @@ jobs:
             await page.locator('canvas').waitFor();
             await page.locator('[data-buy=table]').tap();
             if(await page.locator('#use').textContent()!=='Platzieren')throw Error('Furniture selection failed');
+            await page.locator('#rotateFurniture').tap();
+            if(!(await page.locator('#notice').textContent()).includes('45°'))throw Error('Rotation failed');
             await page.locator('[data-buy=""]').tap();
+            if(await page.locator('#rotateFurniture').isVisible())throw Error('Rotation button did not hide');
             if(await page.locator('#use').textContent()!=='Benutzen')throw Error('Cancel failed');
             if(errors.length)throw Error(errors.join('; '));
             console.log('Mobile viewport smoke test passed');

@@ -118,7 +118,12 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  }
  // Place only objects already admitted by the planner's full canopy/doorway checks.
  for(const t of town.trees)treeGuard(fixed,t.x,t.z,block);
- for(const o of town.streetObjects)addStreetDetails(fixed,o.x,o.z,o.variant,block);
+ for(const o of town.streetObjects){
+  if(o.variant<3)addStreetDetails(fixed,o.x,o.z,o.variant,block);
+  else if(o.variant===3){const p=group(fixed,o.x,0,o.z);p.rotation.y=o.rotation;bench(p,0,0,1,()=>block(o.x,o.z,1.8,1.8))}
+  else if(o.variant===4)hydrant(fixed,o.x,o.z,block);
+  else{part(fixed,o.x,1.6,o.z,.11,3.2,.11,0x4c5f58);part(fixed,o.x,3.2,o.z,.50,.15,.45,0xffe6ad);block(o.x,o.z,.25,.25)}
+ }
  for(let x=-town.half+5;x<town.half-3;x+=9){
   if(crossings.some(c=>Math.abs(x-c)<7))continue;
   for(const z of [m-3.58,m+3.58])drain(fixed,x,z);

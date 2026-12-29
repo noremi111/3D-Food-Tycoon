@@ -1,0 +1,99 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {CROSSINGS,dimensions,RULES} from './competition.js?v=9';
+import {createHouse,makeTreeCrown,mat,PAL} from './visual-style.js?v=9';
+const cube=new T.BoxGeometry(1,1,1);
+function part(p,x,y,z,w,h,d,c,kind='matte'){const m=new T.Mesh(cube,mat(c,kind));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
+function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
+function label(p,lines,x,y,z,w,h,bg){
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=192;const c=canvas.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,768,192);c.strokeStyle='#e7d2ab';c.lineWidth=7;c.strokeRect(8,8,752,176);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff3d4';
+ lines.forEach((s,i)=>{c.font=(i===0?'bold 57px':'500 30px')+' system-ui';c.fillText(s,384,lines.length===1?96:62+i*71,710)});
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);p.add(m);m.userData.ownedSign=true;return m
+}
+export function sideStreets(world,block,record){
+ const p=group(world);
+ for(const x of CROSSINGS){
+  part(p,x,.010,-1.5,7.5,.045,83,PAL.road); // -43..40
+  for(const s of [-1,1])for(const [a,b] of [[-43,11.25],[18.75,40]]){
+   part(p,x+s*4.85,.055,(a+b)/2,2.2,.13,b-a,PAL.paving);
+   part(p,x+s*3.86,.078,(a+b)/2,.22,.15,b-a,0xbcb4a6);
+  }
+  for(let z=-40;z<=38;z+=5)if(Math.abs(z-15)>5)part(p,x,.041,z,.095,.012,2.0,0xf5e7af);
+  // Zebra crossings on all approaches; lines remain outside the crossing centre.
+  for(const s of [-1,1])for(let i=0;i<7;i++){
+   part(p,x-3+i,.043,15+s*4.8,.46,.012,1.15,0xf5e7d2);
+   part(p,x+s*4.8,.043,15-3+i,1.15,.012,.46,0xf5e7d2);
+  }
+  for(const z of [-43,40]){part(p,x,.013,z,10.5,.05,4.0,0x69767b);for(const s of [-1,1])part(p,x+s*4.9,.13,z, .22,.25,3.8,0xbcb4a6)}
+  const side=Math.sign(x);
+  for(const [xx,z,i] of [[x-side*9,-24,2],[x-side*9,-35,3],[x+side*12,-27,4],[x+side*12,-38,5],[x-side*9,37,6],[x+side*12,37,7]]){
+   createHouse(p,xx,z,i+Math.abs(x),block,(xx<x?Math.PI/2:-Math.PI/2));record(xx,z,7.6,7.5,'Wohnhaus');
+  }
+  for(const z of [-37,-15,4,34]){
+   const xx=x-side*5.25;const g=group(p,xx,0,z);part(g,0,.08,0,1.25,.16,1.25,0x9b9f87);makeTreeCrown(g,Math.abs(z)%4,.85+(Math.abs(z)%3)*.10);block(xx,z,1.25,1.25);
+  }
+ }
+ // Shared paths: rival entrances join the side-street sidewalks.
+ for(const s of [-1,1])part(p,s*30.7,.06,-5,4.7,.12,2.0,PAL.paving);
+ return p
+}
+export function createRivalBuildings(world,rivals){
+ const roots=rivals.map(a=>{const root=group(world,a.x,0,a.z);root.rotation.y=a.rotation;return {a,root,tier:0,stamp:''}});
+ function rebuild(o){
+  const {a,root}=o;root.traverse(m=>{if(m.userData.ownedSign){m.material.map.dispose();m.material.dispose();m.geometry.dispose()}});root.clear();
+  const {w,d}=dimensions(a.tier),front=d/2,h=3.45;
+  part(root,0,.06,0,w,.12,d,0xc0ad95);
+  part(root,0,h/2,-d/2,w,h,.25,0xe7d7b8);
+  for(const s of [-1,1]){part(root,s*w/2,h/2,0,.25,h,d,0xe7d7b8);const f=(w-2.0)/2,xx=s*(f/2+1);
+   part(root,xx,.42,front,f,.84,.22,a.color);part(root,xx,2.94,front,f,.95,.25,0xe7d7b8);
+   part(root,xx,1.65,front,f-.3,1.63,.045,0x78a9b5,'glass');
+   for(let j=0;j<=Math.ceil(f/1.5);j++)part(root,xx-f/2+j*f/Math.ceil(f/1.5),1.65,front,.075,1.7,.16,0xf2e5c9);
+  }
+  part(root,0,h+.1,0,w+.4,.22,d+.4,a.color);part(root,0,3.15,front,w+.2,.43,.22,a.color);
+  for(let i=0;i<Math.floor(w/.55);i++){const m=part(root,-w/2+.28+i*.55,2.6,front+.55,.55,.09,1.10,i%2?0xf0dfbb:a.color);m.rotation.x=.14}
+  label(root,[a.name,'BURGER · IMBISS'],0,3.13,front+.15,Math.min(w-1,5.8),.8,a.id==='dock'?'#345c60':'#8c4437');
+  part(root,0,.035,front+.6,1.8,.07,1.05,0x9b8e73);
+  // Interior silhouettes and paid-for furniture, visible through the shop windows.
+  part(root,0,.65,-1.25,3.0,1.05,.8,0xb38150);part(root,0,1.22,-1.25,3.1,.10,.9,0xe7d2ab);
+  for(let i=0;i<a.tables;i++){const x=(i%2?1:-1)*(2.5+Math.floor(i/4)*2.1),z=1.3+Math.floor(i/2)%2*2.0;part(root,x,.89,z,1.05,.10,1.05,0xb38150);part(root,x,.47,z,.12,.8,.12,0x805a3b)}
+  for(let i=0;i<a.seats;i++){const t=Math.floor(i/2),x=(t%2?1:-1)*(2.5+Math.floor(t/4)*2.1),z=1.3+Math.floor(t/2)%2*2.0+(i%2?-.80:.80);part(root,x,.52,z,.50,.11,.50,a.color);part(root,x,.29,z,.09,.43,.09,0x805a3b)}
+  for(let i=0;i<a.decor;i++){const x=(i%2?1:-1)*(w/2-.55),z=-d/2+1+Math.floor(i/2)*1.5;part(root,x,.32,z,.40,.42,.40,0xb77854);const g=group(root,x,.32,z);makeTreeCrown(g,i%4,.28)}
+  o.tier=a.tier;o.stamp=[a.tier,a.tables,a.seats,a.decor].join(':');
+ }
+ function sync(){for(const o of roots)if(o.stamp!==[o.a.tier,o.a.tables,o.a.seats,o.a.decor].join(':'))rebuild(o)}
+ function bounds(){return rivals.map(a=>{const {w,d}=dimensions(a.tier);return {x:a.x,z:a.z,w:d,d:w}})}
+ sync();return {sync,bounds}
+}
+export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag){
+ const p=group(shell,w/2-.17,1.88,2.15);p.rotation.y=-Math.PI/2;
+ part(p,0,0,-.045,3.25,2.48,.10,0x795b3e);
+ const canvas=document.createElement('canvas');canvas.width=1120;canvas.height=830;
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+ const board=new T.Mesh(new T.PlaneGeometry(3.13,2.35),new T.MeshBasicMaterial({map:tex}));
+ board.position.z=.016;p.add(board);board.userData.ownedVisual=true;tag(board,'Stadtplan & Konkurrenz','map');board.userData.ownedVisual=true;
+ function draw(){
+  const c=canvas.getContext('2d');c.fillStyle='#f0e5cd';c.fillRect(0,0,1120,830);
+  c.fillStyle='#345c60';c.fillRect(0,0,1120,76);c.fillStyle='#fff4d8';c.font='bold 34px system-ui';c.fillText('STADTPLAN  |  FOOD TYCOON',30,49);
+  const x0=50,y0=120,scale=5.5,X=x=>x0+(x+60)*scale,Z=z=>y0+(z+58)*scale;
+  c.fillStyle='#c1cfad';c.fillRect(x0,y0,660,638);
+  function rect(x,z,w,d,fill,stroke){c.fillStyle=fill;c.fillRect(X(x-w/2),Z(z-d/2),w*scale,d*scale);if(stroke){c.lineWidth=4;c.strokeStyle=stroke;c.strokeRect(X(x-w/2),Z(z-d/2),w*scale,d*scale)}}
+  rect(0,15,120,7.5,'#667579');for(const x of CROSSINGS)rect(x,-1.5,7.5,83,'#667579');
+  c.strokeStyle='#f3e5b3';c.lineWidth=1.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(X(-60),Z(15));c.lineTo(X(60),Z(15));for(const x of CROSSINGS){c.moveTo(X(x),Z(-43));c.lineTo(X(x),Z(40))}c.stroke();c.setLineDash([]);
+  for(const b of buildings)rect(b.x,b.z,b.w,b.d,b.name==='Wohnhaus'?'#c5b49b':'#9dabad');
+  for(const x of [-54.5,54.5])rect(x,15,3,10.8,'#454e50');
+  const pd=dimensions(playerTier());rect(0,0,pd.w,pd.d,'#e8dcc5','#278b50');
+  for(const a of rivals){const s=dimensions(a.tier);rect(a.x,a.z,s.d,s.w,'#f1d5bc','#bd433e')}
+  c.font='bold 18px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText('DEIN IMBISS',X(0),Z(-pd.d/2)-9);
+  c.fillStyle='#9e342c';for(const a of rivals)c.fillText(a.name,X(a.x),Z(a.z)-dimensions(a.tier).w*scale/2-9);
+  c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Hauptstraße',X(0),Z(15)+5);
+  c.textAlign='left';c.fillStyle='#345c60';c.font='bold 21px system-ui';c.fillText('N ↑',x0+12,y0+28);
+  c.fillStyle='#344d4a';c.font='bold 25px system-ui';c.fillText('KONKURRENZ',745,139);
+  let y=182;for(const a of rivals){
+   c.fillStyle='#bd433e';c.fillRect(745,y-19,13,22);c.fillStyle='#5e3530';c.font='bold 24px system-ui';c.fillText(a.name,767,y);
+   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of ['Stufe '+a.tier+'  ·  '+a.cash+' €','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Schlange: '+a.queue.length+'  ·  Warten: '+a.waiting]){y+=31;c.fillText(line,745,y)}y+=62
+  }
+  c.fillStyle='#278b50';c.fillRect(745,620,15,15);c.fillStyle='#344d4a';c.font='19px system-ui';c.fillText('Eigener Imbiss',770,634);c.fillStyle='#bd433e';c.fillRect(745,655,15,15);c.fillStyle='#344d4a';c.fillText('Konkurrenz',770,669);
+  c.fillStyle='#59665d';c.font='17px system-ui';c.fillText('Benutzen: Karte vergrößern',745,727);
+  tex.needsUpdate=true
+ }
+ draw();return {draw,canvas}
+}

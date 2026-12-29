@@ -33,7 +33,7 @@ export function generateTown(seed){
    const z=mainZ+side*(6.8+a.d/2);sites.push(property(a.id,a.kind,x+a.w/2,z,a.w,a.d,rotation,'Hauptstraße'));x+=a.w+3
   }
  }
- const genX=crossings[rng()<.5?0:1]+(rng()<.5?-10:10),generator=property('generator','utility',genX,-43,6,5,0,'Nebenstraße');
+ const genCross=crossings[rng()<.5?0:1],genSide=rng()<.5?-1:1,genX=genCross+genSide*8.45,generator=property('generator','utility',genX,-43,6,5,genSide<0?Math.PI/2:-Math.PI/2,'Nebenstraße');
  const occupied=[...sites,generator];
  const roadBoxes=[{x:0,z:mainZ,w:roadHalf*2,d:7.5},...crossings.map(x=>({x,z:(minZ+maxZ)/2,w:7.5,d:maxZ-minZ}))];
  let homeId=0;
@@ -41,14 +41,15 @@ export function generateTown(seed){
   const offset=rng()*3;
   for(let z=minZ+5+offset;z<=maxZ-5;z+=10.5){
    const h=property('home-'+homeId++,'home',cross+side*(5.95+3.75),z,7.6,7.5,side<0?Math.PI/2:-Math.PI/2,j?'Oststraße':'Weststraße');
-   if(Math.abs(z-mainZ)<10.8||occupied.some(b=>intersects(h,b,1.4)||intersects(h,entranceZone(b),.4))||roadBoxes.some(b=>intersects(h,b,.3)))continue;
+   if(Math.abs(z-mainZ)<10.8||occupied.some(b=>intersects(h,b,1.4)||intersects(h,entranceZone(b),.4)||intersects(entranceZone(h),b,.4))||roadBoxes.some(b=>intersects(h,b,.3)))continue;
    sites.push(h);occupied.push(h);
   }
  }
- const zones=sites.map(entranceZone);
+ const zones=[...sites,generator].map(entranceZone);
  const access=[...zones,...sites.map(a=>aabb(a)),generator];
+ const walkBoxes=[{x:0,z:mainZ,w:roadHalf*2,d:13.6},...crossings.map(x=>({x,z:(minZ+maxZ)/2,w:11.9,d:maxZ-minZ}))];
  const trees=[],streetObjects=[];
- function free(x,z,w,d,extra=.15){const b={x,z,w,d};return ![...access,...roadBoxes,...trees,...streetObjects].some(a=>intersects(a,b,extra))}
+ function free(x,z,w,d,extra=.15){const b={x,z,w,d};return ![...access,...walkBoxes,...trees,...streetObjects].some(a=>intersects(a,b,extra))}
  // Trees and street furniture sit on the outer verge, never in the walking
  // corridor or a property frontage. Test canopy radius, not just the trunk.
  function decor(x,z,rotation){
@@ -56,10 +57,10 @@ export function generateTown(seed){
   if(free(x,z,1.0,1.0,.2)&&rng()<.65)streetObjects.push({x,z,w:1,d:1,rotation,variant:Math.floor(rng()*3)})
  }
  for(const s of [-1,1])for(let x=-99+rng()*4;x<99;x+=4.5+rng()*2.2){
-  if(crossings.some(c=>Math.abs(x-c)<7))continue;decor(x,mainZ+s*7.9,s<0?0:Math.PI)
+  if(crossings.some(c=>Math.abs(x-c)<7))continue;decor(x,mainZ+s*9.15,s<0?0:Math.PI)
  }
  for(const c of crossings)for(const s of [-1,1])for(let z=-44+rng()*2;z<44;z+=5+rng()*2){
-  if(Math.abs(z-mainZ)<8)continue;decor(c+s*7.1,z,s<0?Math.PI/2:-Math.PI/2)
+  if(Math.abs(z-mainZ)<8)continue;decor(c+s*8.3,z,s<0?Math.PI/2:-Math.PI/2)
  }
  // Additional safe planting in the green belt, kept clear of every doorway.
  for(let i=0;i<80;i++){const x=-98+rng()*196,z=-47+rng()*94;if(Math.abs(z-mainZ)>10&&free(x,z,3.8,3.8,.3)&&!crossings.some(c=>Math.abs(x-c)<7.8))trees.push({x,z,w:3.8,d:3.8,variant:Math.floor(rng()*4)})}

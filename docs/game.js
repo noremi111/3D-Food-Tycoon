@@ -96,7 +96,7 @@ function advanceGuest(g,dt){
 }
 const ray=new T.Raycaster(),center=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.13),point=new T.Vector3();
 const marker=new T.Mesh(new T.RingGeometry(.35,.47,24),new T.MeshBasicMaterial({color:0x9effa2,side:T.DoubleSide,depthTest:false}));marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=5;scene.add(marker);
-function target(){ray.setFromCamera(center,camera);ray.far=4;return ray.intersectObjects([shell,...guests.map(g=>g.group),...furniture.map(f=>f.group)],true)[0]?.object.userData}
+function target(){ray.setFromCamera(center,camera);ray.far=4;const hits=ray.intersectObjects([shell,...guests.map(g=>g.group),...furniture.map(f=>f.group)],true);for(const h of hits){let o=h.object,visible=true;for(let p=o;p;p=p.parent)if(!p.visible){visible=false;break}if(visible&&!o.isSprite)return o.userData}return undefined}
 function placement(allowInvalid=false){ray.setFromCamera(center,camera);if(!ray.ray.intersectPlane(plane,point)||camera.position.distanceTo(point)>5)return null;let x=Math.round(point.x*2)/2,z=Math.round(point.z*2)/2;
  const valid=Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&Math.hypot(x-px,z-pz)>=.85&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
  return valid||allowInvalid?{x,z,valid}:null}

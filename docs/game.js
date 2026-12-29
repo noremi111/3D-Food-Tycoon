@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
-import {createKitchenEffects} from './kitchen-effects.js?v=8.2';
+import {createKitchenEffects} from './kitchen-effects.js?v=8.4';
 import {createCityLife} from './city-life.js?v=7';
 import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=8.2';
 import {addLandscape} from './landscape.js?v=8';

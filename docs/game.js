@@ -155,7 +155,7 @@ function waitPlan(g){
 }
 function assignSeat(g,plan){g.waitSpot=null;g.seat=plan.seat;g.table=plan.table;g.angle=Math.atan2(g.table.x-g.seat.x,g.table.z-g.seat.z);g.stage='walk';g.timer=0;g.route=plan.path;g.routeIndex=0;}
 function assignWait(g,plan){g.seat=g.table=null;g.waitSpot=plan.p;g.stage='walkWait';g.timer=0;g.route=plan.path;g.routeIndex=0;}
-function takeOrder(g){if(g.order)return;g.order=true;g.mood='happy';g.patience=RULES.patience;say('Bestellung: Burger. Bitte an der Theke ausgeben.')}
+function takeOrder(g){if(g.order)return;kitchen.trigger('order');g.order=true;g.mood='happy';g.patience=RULES.patience;say('Bestellung: Burger. Bitte an der Theke ausgeben.')}
 function counterAction(){
  const g=queueFront();if(!g)return say('Warte, bis der nächste Gast an der Theke steht.');if(!g.order){takeOrder(g);return}
  if(state.held!=='Burger')return say('Dieser Gast wartet auf einen Burger.');
@@ -222,7 +222,7 @@ function target(){ray.setFromCamera(center,camera);ray.far=4;const hits=ray.inte
 function placement(allowInvalid=false){ray.setFromCamera(center,camera);if(!ray.ray.intersectPlane(plane,point)||camera.position.distanceTo(point)>5)return null;let x=Math.round((point.x-playerLot.position.x)*2)/2,z=Math.round((point.z-playerLot.position.z)*2)/2;
  const valid=state.tier>0&&Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&!isReserved(x,z,state.selected==='table'?.55:.35)&&Math.hypot(x+playerLot.position.x-px,z+playerLot.position.z-pz)>=.85&&!guests.some(g=>distance(g.group.position,{x,z})<.85||(g.waitSpot&&distance(g.waitSpot,{x,z})<.85))&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
  return valid||allowInvalid?{x,z,valid}:null}
-function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wähle zuerst ein Möbelstück.');if(state.selected){const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.');return}
+function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wähle zuerst ein Möbelstück.');if(state.selected){if(state.tier===0)return say('Möbel kannst du nach dem Bau deines Imbisses platzieren.');const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.');return}
  let t=target();if(!t?.type)return say('Ziele auf einen Gast oder ein Küchengerät.');
  if(t.type==='plot')return plotAction(t.ref);
  if(t.type==='map')return openTownMap();

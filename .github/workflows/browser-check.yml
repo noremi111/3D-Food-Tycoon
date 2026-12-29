@@ -7,6 +7,7 @@ on:
       - 'docs/guest-model.js'
       - 'docs/kitchen-effects.js'
       - 'docs/city-life.js'
+      - 'docs/visual-style.js'
       - '.github/workflows/browser-check.yml'
   workflow_dispatch:
 permissions:
@@ -25,6 +26,7 @@ jobs:
           node --input-type=module --check < docs/guest-model.js
           node --input-type=module --check < docs/kitchen-effects.js
           node --input-type=module --check < docs/city-life.js
+          node --input-type=module --check < docs/visual-style.js
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Launch browser and validate startup

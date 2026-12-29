@@ -1,8 +1,8 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=4';
-import {createKitchenEffects} from './kitchen-effects.js?v=5';
+import {createKitchenEffects} from './kitchen-effects.js?v=8.2';
 import {createCityLife} from './city-life.js?v=7';
-import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=7';
+import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=8.2';
 import {addLandscape} from './landscape.js?v=8';
 const $=id=>document.getElementById(id);
 let menuOpen=true,hasPlayed=false,buildMode=false,hasSave=false;
@@ -32,7 +32,9 @@ const state={cash:200,tier:1,served:0,held:'',cook:0,ready:false,decor:0,selecte
 let yaw=0,pitch=0,px=2.15,pz=2.8,arrival=3;
 const W=()=>10+(state.tier-1)*4,D=()=>10+(state.tier-1)*3;
 let restaurantWalls=[],colliders=[],storedFood=[],foodRack=null;
-const COUNTER={x:0,z:-1.30,w:2.9,d:.80},RACK={x:3.85,z:-2.0,w:1.15,d:.85};
+const COUNTER={x:0,z:-1.30,w:2.9,d:.80},RACK={x:2.13,z:-1.30,w:1.15,d:.85};
+// Back-wall positions follow the expanded restaurant dimensions, including animated props.
+const kitchenLayout=()=>({fridge:{x:-3.9,z:-D()/2+.70,w:1.25,d:1.05},grill:{x:-2.25,z:-D()/2+.70,w:1.5,d:1.10}});
 const queueSlot=i=>({x:0,z:-.18+i*.95});
 function isReserved(x,z,r=.48){return (Math.abs(x)<.72+r&&z>-.95-r&&z<D()/2+.1)||(Math.abs(x+1.9)<.38+r&&z>-.95-r&&z<D()/2+.1)||(Math.abs(x-COUNTER.x)<COUNTER.w/2+r&&Math.abs(z-COUNTER.z)<COUNTER.d/2+r)||(Math.abs(x-RACK.x)<RACK.w/2+r&&Math.abs(z-RACK.z)<RACK.d/2+r)}
 function solid(parent,x,y,z,w,h,d,c){const m=box(parent,x,y,z,w,h,d,c);restaurantWalls.push({x,z,w,d});return m}
@@ -41,10 +43,11 @@ function station(x,z,w,h,d,label,type,c){const b=solid(shell,x,h/2+.11,z,w,h,d,c
 function rebuild(){
  disposeVisuals(shell);for(const o of [...shell.children])shell.remove(o);
  restaurantWalls=[];stations=[];let w=W(),d=D();
- const architecture=dinerArchitecture(shell,w,d,state.tier,(x,z,w,d)=>restaurantWalls.push({x,z,w,d}));
- restaurantWalls.push({x:-3.3,z:-3.35,w:1.25,d:1.05});
- station(-1.3,-3.35,1.5,.96,1.1,'Grill','grill',0x687976);
- tag(box(shell,-1.3,1.11,-3.35,1.5,.1,1.1,0x303d3d),'Grill','grill');
+ const layout=kitchenLayout();
+ const architecture=dinerArchitecture(shell,w,d,state.tier,(x,z,w,d)=>restaurantWalls.push({x,z,w,d}),layout);
+ restaurantWalls.push({...layout.fridge});
+ station(layout.grill.x,layout.grill.z,layout.grill.w,.96,layout.grill.d,'Grill','grill',0x687976);
+ tag(box(shell,layout.grill.x,1.11,layout.grill.z,layout.grill.w,.1,layout.grill.d,0x303d3d),'Grill','grill');
  station(COUNTER.x,COUNTER.z,COUNTER.w,1.0,COUNTER.d,'Bedienungstheke','counter',PAL.darkWood);
  tag(box(shell,COUNTER.x,1.16,COUNTER.z,COUNTER.w+.08,.15,COUNTER.d+.08,0xe7d2ab),'Bedienungstheke','counter');
  decorateCounter(architecture,COUNTER.x,COUNTER.z,tag);
@@ -64,7 +67,7 @@ function rebuild(){
  tag(faucet,'Spüle','counter');
  const spout=tag(box(shell,sink.x+.22,1.475,sink.z,.28,.06,.07,0xa6b8b8),'Spüle','counter');spout.material=styleMat(0xa6b8b8,'metal');
  tag(box(shell,sink.x+.085,1.43,sink.z,.055,.10,.055,0xa6b8b8),'Spüle','counter');
- kitchen.attach(shell);
+ kitchen.attach(shell,layout);
 }
 rebuild();
 function refreshRack(){if(!foodRack)return;foodRack.clear();for(let i=0;i<storedFood.length;i++){const meal=makeBurger(foodRack);meal.plate.position.set((i-1)*.34,0,0);meal.plate.traverse(o=>{if(o.isMesh)tag(o,'Burger-Ablage','rack')})}}

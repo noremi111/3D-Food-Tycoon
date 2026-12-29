@@ -111,7 +111,7 @@ function say(s,short=s){
 }
 function renderNotice(){
  const n=$('notice'),active=debugMode?state.notice:performance.now()<noticeUntil?normalNotice:'';
- n.textContent=active||'';n.hidden=!active;
+ if(n.textContent!==(active||''))n.textContent=active||'';n.hidden=!active;
 }
 function setDebugMode(enabled,persist=true){
  debugMode=!!enabled;document.body.classList.toggle('debug-mode',debugMode);
@@ -126,13 +126,14 @@ function normalTarget(t){
  if(!t?.type)return '';
  if(t.type==='fridge')return 'Kühlschrank '+state.ingredients+'/'+fridgeCapacity(state.tier);
  if(t.type==='grill')return state.ready?'Burger abholen':state.cook?'Grill':'Grill';
- if(t.type==='counter')return t.label==='Spüle'?'Spüle':'Theke';
+ if(t.type==='counter'){if(t.label==='Spüle')return 'Spüle';const g=queueFront();return g?(g.order?'Burger ausgeben':'Bestellung'):'Theke'}
  if(t.type==='guest')return t.ref?.stage==='queue'?(t.ref.order?'Burger':'Bestellung'):'';
  if(t.type==='rack')return 'Ablage '+storedFood.length+'/3';
  if(t.type==='map')return 'Stadtplan';
  if(t.type==='market')return 'Zutaten kaufen';
  if(t.type==='powerSocket')return t.label?.split(' · ')[0]||'Stromanschluss';
  if(t.type==='sabotageCrate')return 'Ausrüstung';
+ if(t.type==='plot'){const owner=land.owner(t.ref);return owner===null?'Grundstück · '+LAND_PRICE+' €':owner==='player'?(state.tier===0?'Imbiss bauen · '+BUILD_PRICE+' €':'Dein Grundstück'):'Besetzt'}
  if(t.type==='furniture')return '';
  return t.label||'';
 }
@@ -382,7 +383,7 @@ function setupSeedMenu(){
 }
 async function toggleFull(){
  try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();if(touch&&screen.orientation?.lock)try{await screen.orientation.lock('landscape')}catch(e){console.debug(e)}}else await document.exitFullscreen()}
- catch(e){if(!menuOpen)say('Vollbild wird vom Browser nicht unterstützt.');else $('menuFull').textContent='Vollbild nicht verfügbar';}
+ catch(e){if(!menuOpen)say('Vollbild wird vom Browser nicht unterstützt.','Vollbild nicht verfügbar.');else $('menuFull').textContent='Vollbild nicht verfügbar';}
 }
 try{const old=JSON.parse(localStorage.getItem(storeKey));hasSave=old?.v===1&&Number.isFinite(old.cash)&&Array.isArray(old.furniture)}catch(e){}
 

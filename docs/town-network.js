@@ -71,7 +71,7 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag){
  const board=new T.Mesh(new T.PlaneGeometry(3.13,2.35),new T.MeshBasicMaterial({map:tex}));
  board.position.z=.016;p.add(board);board.userData.ownedVisual=true;tag(board,'Stadtplan & Konkurrenz','map');board.userData.ownedVisual=true;
  function draw(){
-  const c=canvas.getContext('2d');c.fillStyle='#f0e5cd';c.fillRect(0,0,1120,830);
+  const c=canvas.getContext('2d');c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#f0e5cd';c.fillRect(0,0,1120,830);
   c.fillStyle='#345c60';c.fillRect(0,0,1120,76);c.fillStyle='#fff4d8';c.font='bold 34px system-ui';c.fillText('STADTPLAN  |  FOOD TYCOON',30,49);
   const x0=50,y0=120,scale=5.5,X=x=>x0+(x+60)*scale,Z=z=>y0+(z+58)*scale;
   c.fillStyle='#c1cfad';c.fillRect(x0,y0,660,638);
@@ -79,12 +79,14 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag){
   rect(0,15,120,7.5,'#667579');for(const x of CROSSINGS)rect(x,-1.5,7.5,83,'#667579');
   c.strokeStyle='#f3e5b3';c.lineWidth=1.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(X(-60),Z(15));c.lineTo(X(60),Z(15));for(const x of CROSSINGS){c.moveTo(X(x),Z(-43));c.lineTo(X(x),Z(40))}c.stroke();c.setLineDash([]);
   for(const b of buildings)rect(b.x,b.z,b.w,b.d,b.name==='Wohnhaus'?'#c5b49b':'#9dabad');
+  c.textAlign='center';c.font='bold 11px system-ui';c.fillStyle='#384c4a';for(const b of buildings){const names={bank:'Bank',market:'Markt',cinema:'Kino',rental:'Autoverleih'};if(names[b.name])c.fillText(names[b.name],X(b.x),Z(b.z)+4)}
   for(const x of [-54.5,54.5])rect(x,15,3,10.8,'#454e50');
   const pd=dimensions(playerTier());rect(0,0,pd.w,pd.d,'#e8dcc5','#278b50');
   for(const a of rivals){const s=dimensions(a.tier);rect(a.x,a.z,s.d,s.w,'#f1d5bc','#bd433e')}
   c.font='bold 18px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText('DEIN IMBISS',X(0),Z(-pd.d/2)-9);
   c.fillStyle='#9e342c';for(const a of rivals)c.fillText(a.name,X(a.x),Z(a.z)-dimensions(a.tier).w*scale/2-9);
   c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Hauptstraße',X(0),Z(15)+5);
+  for(const [x,name] of [[-24,'Weststraße'],[24,'Oststraße']]){c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}
   c.textAlign='left';c.fillStyle='#345c60';c.font='bold 21px system-ui';c.fillText('N ↑',x0+12,y0+28);
   c.fillStyle='#344d4a';c.font='bold 25px system-ui';c.fillText('KONKURRENZ',745,139);
   let y=182;for(const a of rivals){

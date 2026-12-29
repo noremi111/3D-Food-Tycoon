@@ -12,6 +12,7 @@ on:
       - 'docs/landscape.js'
       - 'docs/competition.js'
       - 'docs/town-network.js'
+      - 'docs/town-layout.js'
       - 'docs/rival-actors.js'
       - 'docs/land-plots.js'
       - 'docs/stand-world.js'
@@ -40,6 +41,7 @@ jobs:
           node --input-type=module --check < docs/landscape.js
           node --input-type=module --check < docs/competition.js
           node --input-type=module --check < docs/town-network.js
+          node --input-type=module --check < docs/town-layout.js
           node --input-type=module --check < docs/rival-actors.js
           node --input-type=module --check < docs/land-plots.js
           node --input-type=module --check < docs/stand-world.js
@@ -62,15 +64,26 @@ jobs:
             await page.locator('#mainMenu').waitFor();
             const economyCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
-              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=12');
-              const {createRivalActors}=await import('/rival-actors.js?v=12');
-              const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=10.1');
+              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=13');
+              const {createRivalActors}=await import('/rival-actors.js?v=13');
+              const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=13');
               const land=createLand(),c=createCompetition(null,land),p={id:'player',cash:800,tier:0,decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
               if(PLOTS.length!==6||PLOTS.some(x=>land.owner(x))||c.rivals.some(a=>a.tier!==0))throw Error('Fresh stand game invalid');
+              const {TOWN,generateTown,intersects}=await import('/town-layout.js?v=13');
+              for(let i=0;i<200;i++){
+                const t=generateTown(i*7919);
+                if(t.plots.length!==6||Object.keys(t.starts).length!==3||Object.keys(t.services).length!==5)throw Error('Missing town property');
+                for(const site of t.sites){
+                  if(site.kind!=='home'&&Math.abs(Math.abs(site.z-t.mainZ)-site.frontDepth/2-6.8)>.0001)throw Error('Street frontage missing');
+                  if(t.roadBoxes.some(r=>intersects(site,r)))throw Error('Property overlaps road');
+                  if(t.sites.some(b=>b!==site&&intersects(site,b)))throw Error('Properties overlap');
+                }
+                for(const object of [...t.trees,...t.streetObjects])if(t.zones.some(zone=>intersects(object,zone))||t.sites.some(site=>intersects(object,site)))throw Error('Blocked entrance');
+                if(JSON.stringify(t)!==JSON.stringify(generateTown(i*7919)))throw Error('Non-deterministic seed');
+              }
               for(const lot of PLOTS){
                 const edge=localToWorld(lot,0,9.5),test=localToWorld(lot,2.15,2.8),local=worldToLocal(lot,test.x,test.z),b=worldBounds(lot,0,0,22,19);
-                const expected={p1:-29.95,p2:-18.05,p3:29.95}[lot.id];
-                if(Math.abs(expected===undefined?edge.z-21.8:edge.x-expected)>.0001||Math.abs(local.x-2.15)>.0001||Math.abs(local.z-2.8)>.0001||b.w!==lot.w||b.d!==lot.d)throw Error('Plot street frontage or orientation failed: '+lot.id);
+                if(Math.abs(Math.abs(edge.z-TOWN.mainZ)-6.8)>.0001||Math.abs(local.x-2.15)>.0001||Math.abs(local.z-2.8)>.0001||b.w!==lot.w||b.d!==lot.d)throw Error('Plot street frontage or orientation failed: '+lot.id);
               }
               if(!land.buy('p1',p)||p.cash!==800-LAND_PRICE||land.buy('p1',c.rivals[0])||!land.build(p)||p.cash!==800-LAND_PRICE-BUILD_PRICE||p.tier!==1)throw Error('Land purchase failed');
               const {purchaseIngredients,maxPurchase,fridgeCapacity}=await import('/supplies.js?v=12');
@@ -93,7 +106,7 @@ jobs:
               return {rivals:c.snapshot(),claims:land.snapshot(),tasks:[...tasks],sale,standSale};
             });console.log('Competitors validated:',economyCheck);
             const powerCheck=await page.evaluate(async()=>{
-              const {createPowerGame}=await import('/civic-power.js?v=12');
+              const {createPowerGame}=await import('/civic-power.js?v=13');
               const shops=['player','dock','express'].map(id=>({id,name:id,x:0,z:0,rotation:0}));
               const civic={sync(){},socketPoint(){return {x:0,z:0}},cratePoint:{x:0,z:0}};
               const p=createPowerGame(shops,civic,a=>a,()=>false,null,()=>{},()=>{});
@@ -107,7 +120,7 @@ jobs:
               const damaged=createPowerGame(copy,civic,a=>a,()=>false,{shops:{player:{powered:false}}},()=>{},()=>{});
               damaged.socket('player');if(copy[0].powered!==true||copy[0].powerShield!==35)throw Error('Reconnect failed');
               // Exercise actual AI repair, return, and normal economic tasks.
-              const {createCompetition}=await import('/competition.js?v=12');
+              const {createCompetition}=await import('/competition.js?v=13');
               const rivals=createCompetition(null),player={id:'player',name:'Player',x:0,z:0,rotation:0};
               const rival=rivals.rivals[0];rival.cook=3;rival.ingredients=2;
               const testCivic={sync(){},socketPoint(id){const a=rivals.rivals.find(x=>x.id===id);return {x:a.x+3,z:a.z+3}},cratePoint:{x:0,z:0}};
@@ -124,15 +137,15 @@ jobs:
             });console.log('Power sabotage validated:',powerCheck);
             const shopCheck=await page.evaluate(async()=>{
               const {purchaseIngredients,maxPurchase,takeIngredients,fridgeCapacity}=await import('/supplies.js?v=12');
-              const {createCompetition}=await import('/competition.js?v=12');
-              const {createPowerGame}=await import('/civic-power.js?v=12');
+              const {createCompetition}=await import('/competition.js?v=13');
+              const {createPowerGame}=await import('/civic-power.js?v=13');
               const p={tier:0,cash:17,ingredients:0};
               if(maxPurchase(p)!==3||purchaseIngredients(p,4)||purchaseIngredients(p,1.5)||!purchaseIngredients(p,3)||p.cash!==2||p.ingredients!==3)throw Error('Cash limit failed');
               if(!takeIngredients(p)||p.ingredients!==2||p.cash!==2)throw Error('Fridge withdrawal charged again');
               p.cash=100;p.tier=1;if(maxPurchase(p)!==13||!purchaseIngredients(p,13)||p.ingredients!==15||p.cash!==35||purchaseIngredients(p,1))throw Error('Restaurant capacity failed');
               const c=createCompetition(null),player={id:'player',name:'Player',tier:0,x:0,z:0,rotation:0},a=c.rivals[0];
               const civic={sync(){},socketPoint(){return {x:0,z:0}},cratePoint:{x:0,z:0}};
-              const sim=createPowerGame([player,...c.rivals],civic,s=>s,()=>false,null,()=>{},()=>{},{x:-33,z:-3},false);
+              const sim=createPowerGame([player,...c.rivals],civic,s=>s,()=>false,null,()=>{},()=>{},{x:a.x+5,z:a.z+5},false);
               let shopping=false,bought=false,returned=false,sale=false;
               for(let i=0;i<1800;i++){c.tick(.1);sim.tick(.1);if(a.excursion?.kind==='shop')shopping=true;if(a.ingredients===4&&a.cash===180)bought=true;if(bought&&!a.excursion){returned=true;if(!a.customers.length&&!sale)c.arrive(a)}if(a.served>0){sale=true;break}}
               if(!shopping||!bought||!returned||!sale||a.cash!==215)throw Error('AI shopping lifecycle failed');
@@ -177,6 +190,12 @@ jobs:
             if(await page.locator('#menuPlay').textContent()!=='Fortsetzen')throw Error('Resume label missing');
             await page.locator('#menuPlay').tap();
             if(await page.locator('#mainMenu').isVisible())throw Error('Resume failed');
+            const seed=await page.evaluate(()=>JSON.parse(localStorage.getItem('food-tycoon-browser-v1')).townSeed);
+            if(!Number.isInteger(seed))throw Error('Town seed not saved');
+            await page.reload({waitUntil:'domcontentloaded'});
+            await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
+            const restoredSeed=await page.evaluate(async()=> (await import('/town-layout.js?v=13')).TOWN.seed);
+            if(restoredSeed!==seed)throw Error('Saved town changed after reload');
             if(errors.length)throw Error(errors.join('; '));
             console.log('Mobile viewport smoke test passed');
           } finally {await browser.close()}

@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {localToWorld,worldToLocal} from './land-plots.js?v=10.1';
-import {dimensions} from './competition.js?v=11';
+import {dimensions} from './competition.js?v=11.1';
 export const HALL={x:0,z:-12}, GENERATOR={x:0,z:-44};
 const IDS=['player','dock','express'], COLORS=[0x4ab781,0x5698db,0xd66a50];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -110,12 +110,25 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
   const ok=moveTo(a,kind==='repair'?civic.socketPoint(a.id):civic.cratePoint,kind==='repair'?'Zum Generator · Reparatur':'Zum Gemeindehaus');
   if(!ok){a.excursion=null;a.powerDecision=8;return false}w.task=null;w.route=[];w.phase='idle';return true
  }
- function goHome(a){a.excursion.phase='home';if(!moveTo(a,a.excursion.home,'Zurück zum Imbiss')){a.excursion.path=[];a.excursion.retry=3}}
+ function goHome(a){
+  const e=a.excursion,w=a.worker,site=location(a);
+  e.phase='home';e.label='Zurück zum Imbiss';e.action=0;e.retry=0;
+  // Prefer the previous workstation; use a clear kitchen aisle position if it is blocked.
+  const candidates=[e.home,...[[-1.95,-2.15],[0,-2.25],[-1.95,.3],[0,dimensions(a.tier).d/2-.65]].map(([x,z])=>localToWorld(site,x,z))];
+  for(const point of candidates){if(!collision(point.x,point.z)&&moveTo(a,point,'Zurück zum Imbiss'))return}
+  e.path=[];e.retry=3;w.walk=false;
+ }
+ function resumeRoutine(a){
+  const w=a.worker;
+  a.excursion=null;w.task=null;w.route=[];w.phase='idle';w.walk=false;w.timer=0;
+  // Replan from the current queue and stock instead of reviving an obsolete order.
+  a.decision=0;a.powerDecision=45;
+ }
  function advance(a,dt){
   const e=a.excursion,w=a.worker,site=location(a);w.time+=dt;if(e.retry>0){e.retry-=dt;if(e.retry<=0)goHome(a);w.walk=false;return}
   const p=e.path[0];if(p){const at=localToWorld(site,w.x,w.z),dx=p.x-at.x,dz=p.z-at.z,len=Math.hypot(dx,dz),step=Math.min(len,dt*3.4);if(len<.035){e.path.shift();return}const q=worldToLocal(site,at.x+dx/len*step,at.z+dz/len*step);w.x=q.x;w.z=q.z;w.angle=Math.atan2(dx,dz)-(site.rotation||0);w.walk=true;return}
   w.walk=false;
-  if(e.phase==='home'){a.excursion=null;a.powerDecision=12;return}
+  if(e.phase==='home'){resumeRoutine(a);return}
   if(e.phase==='crate'){e.phase='generator';if(!moveTo(a,civic.socketPoint(e.target),'Zum Generator · Sabotage'))goHome(a);return}
   if(!e.action){e.action=1.2;e.label=e.kind==='repair'?'Stecker einstecken':'Stecker ziehen';return}
   e.action-=dt;if(e.action>0)return;
@@ -130,7 +143,7 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
    a.powerDecision-=dt;if(a.powerDecision>0&&a.powered!==false)continue;
    if(a.powered===false){if(a.powerDecision<=0){a.powerDecision=5;begin(a,'repair',a.id)}continue}
    a.powerDecision=28+Math.random()*25;if(globalCooldown>0||a.relocating||a.worker.task||shops.slice(1).some(b=>b.excursion?.kind==='sabotage'))continue;
-   const candidates=shops.filter(b=>b!==a&&b.powered!==false&&b.powerShield<=0);
+   const candidates=shops.filter(b=>b!==a&&b.powered!==false&&b.powerShield<=0&&!b.excursion);
    if(!candidates.length)continue;
    const angry=candidates.some(b=>a.grudge[b.id]>0);if(Math.random()>(angry ? .85 : .06))continue;
    const weights=candidates.map(b=>1+8*a.grudge[b.id]),sum=weights.reduce((x,y)=>x+y,0);let r=Math.random()*sum;let target=candidates[candidates.length-1];for(let i=0;i<weights.length;i++){r-=weights[i];if(r<=0){target=candidates[i];break}}

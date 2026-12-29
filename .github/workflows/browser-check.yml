@@ -60,8 +60,8 @@ jobs:
             await page.locator('#mainMenu').waitFor();
             const economyCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
-              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=11');
-              const {createRivalActors}=await import('/rival-actors.js?v=11');
+              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=11.1');
+              const {createRivalActors}=await import('/rival-actors.js?v=11.1');
               const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=10.1');
               const land=createLand(),c=createCompetition(null,land),p={id:'player',cash:800,tier:0,decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
               if(PLOTS.length!==6||PLOTS.some(x=>land.owner(x))||c.rivals.some(a=>a.tier!==0))throw Error('Fresh stand game invalid');
@@ -89,7 +89,7 @@ jobs:
               return {rivals:c.snapshot(),claims:land.snapshot(),tasks:[...tasks],sale,standSale};
             });console.log('Competitors validated:',economyCheck);
             const powerCheck=await page.evaluate(async()=>{
-              const {createPowerGame}=await import('/civic-power.js?v=11');
+              const {createPowerGame}=await import('/civic-power.js?v=11.1');
               const shops=['player','dock','express'].map(id=>({id,name:id,x:0,z:0,rotation:0}));
               const civic={sync(){},socketPoint(){return {x:0,z:0}},cratePoint:{x:0,z:0}};
               const p=createPowerGame(shops,civic,a=>a,()=>false,null,()=>{},()=>{});
@@ -102,7 +102,21 @@ jobs:
               if(copy[1].powered!==false||copy[1].grudge.player!==4||!q.hasKit())throw Error('Power save migration failed');
               const damaged=createPowerGame(copy,civic,a=>a,()=>false,{shops:{player:{powered:false}}},()=>{},()=>{});
               damaged.socket('player');if(copy[0].powered!==true||copy[0].powerShield!==35)throw Error('Reconnect failed');
-              return snap;
+              // Exercise actual AI repair, return, and normal economic tasks.
+              const {createCompetition}=await import('/competition.js?v=11.1');
+              const rivals=createCompetition(null),player={id:'player',name:'Player',x:0,z:0,rotation:0};
+              const rival=rivals.rivals[0];rival.cook=3;
+              const testCivic={sync(){},socketPoint(id){const a=rivals.rivals.find(x=>x.id===id);return {x:a.x+3,z:a.z+3}},cratePoint:{x:0,z:0}};
+              const sim=createPowerGame([player,...rivals.rivals],testCivic,a=>a,()=>false,null,()=>{},()=>{});
+              sim.takeKit();sim.socket(rival.id);
+              let repaired=false,returned=false,resumed=false,sale=false;
+              for(let i=0;i<600;i++){
+                rivals.tick(.1);sim.tick(.1);
+                if(rival.powered!==false){repaired=true;if(!rival.excursion){returned=true;if(!rival.customers.length&&!sale)rivals.arrive(rival);if(rival.worker.task)resumed=true;if(rival.served>0)sale=true;}}
+                if(sale)break;
+              }
+              if(!repaired||!returned||!resumed||!sale)throw Error('AI did not resume economic routine after repair');
+              return {snap,repaired,returned,resumed,sale};
             });console.log('Power sabotage validated:',powerCheck);
             const handCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');

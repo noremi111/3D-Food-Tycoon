@@ -25,7 +25,7 @@ export function createCompetition(saved,land=createLand(null)){
  return a});
  const capacity=a=>Math.min(a.seats,a.tables*2);
  const total=a=>a.customers.filter(g=>g.stage!=='leave').length;
- function canEnter(a){return a.powered!==false&&!a.relocating&&a.queue.length<RULES.queue&&total(a)<RULES.guests}
+ function canEnter(a){return a.powered!==false&&!a.excursion&&!a.relocating&&a.queue.length<RULES.queue&&total(a)<RULES.guests}
  function arrive(a){if(!canEnter(a))return false;
  const d=dimensions(a.tier).d,g={id:++a.serial,x:0,z:a.tier>0&&land.owned(a.id)?sidewalkPoint(land.owned(a.id)):Math.max(d/2+1.25,9.3),angle:Math.PI,stage:'queue',ordered:false,patience:RULES.patience,wait:0,paid:false,walk:true,entered:false,seat:-1,time:0,sale:0,route:[],mood:'neutral'};
  a.customers.push(g);a.queue.push(g);a.arrivals++;return true}
@@ -88,7 +88,9 @@ export function createCompetition(saved,land=createLand(null)){
  }
  function step(a,dt){
   updateGuests(a,dt);
-  if(a.excursion||a.powered===false)return;
+  // Restored power lets an interrupted burger finish even while the owner walks home.
+  if(a.powered===false)return;
+  if(a.excursion){if(a.cook>0){a.cook=Math.max(0,a.cook-dt);if(a.cook===0)a.stock=Math.min(RULES.rack,a.stock+1)}return;}
   if(a.tier===0&&!land.owned(a.id)&&a.cash>=LAND_PRICE+20){const free=PLOTS.filter(p=>!land.owner(p)).sort((p,q)=>dist(a,p)-dist(a,q))[0];if(free)land.buy(free.id,a)}
   if(a.tier===0&&land.owned(a.id)&&a.cash>=BUILD_PRICE+20)a.relocating=true;
   if(a.relocating&&a.customers.length===0&&!a.worker.task){const p=land.build(a);if(p){a.x=p.x;a.z=p.z;a.rotation=p.rotation;a.worker.x=0;a.worker.z=-2.25;a.relocating=false;a.decision=0}}

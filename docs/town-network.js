@@ -79,7 +79,8 @@ export function createRivalBuildings(world,rivals){
  sync();return {sync,bounds}
 }
 export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerReputation=()=>50,land=null,playerLocation=()=>({x:0,z:0})){
- const p=group(shell,w/2-.17,1.88,2.15);p.rotation.y=-Math.PI/2;
+ const p=group(shell,w/2-.17,1.88,playerTier()===0?-.05:2.15);p.rotation.y=-Math.PI/2;
+ if(playerTier()===0){p.scale.setScalar(.68);for(const x of [-1.4,1.4])part(p,x,-1.34,-.10,.12,2.68,.14,0x795b3e)}
  part(p,0,0,-.045,3.25,2.48,.10,0x795b3e);
  const canvas=document.createElement('canvas');canvas.width=1120;canvas.height=830;
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;

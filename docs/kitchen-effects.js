@@ -62,23 +62,24 @@ function buildHand(parent,sign){
 function poseHand(hand,dt,holding,interaction,movement,clock,i){
  const {sign,arm,wrist}=hand,blend=1-Math.exp(-dt*15);
  hand.grip=T.MathUtils.lerp(hand.grip,holding?1:interaction,blend);
+ hand.reachBlend=T.MathUtils.lerp(hand.reachBlend,holding?1:0,blend);
  // Palm faces upward to support food; empty hands retain a relaxed pronation.
  hand.roll=T.MathUtils.lerp(hand.roll,holding?sign*2.88:sign*.18,blend);
- const grip=hand.grip,step=Math.sin(clock*9+i*Math.PI)*movement;
- arm.position.set(sign*(holding?.285:.40),-.40+(holding?.065:0)+step*.012+interaction*.105,-.67-interaction*.21);
- arm.rotation.x=(holding?-.075:-.035)+step*.027;
- arm.rotation.z=sign*(holding?.10:.17);
- wrist.rotation.set(holding?.06:-.075,sign*(holding?-.075:.08),hand.roll,'XYZ');
+ const grip=hand.grip,hold=hand.reachBlend,step=Math.sin(clock*9+i*Math.PI)*movement;
+ arm.position.set(sign*T.MathUtils.lerp(.40,.285,hold),-.40+hold*.065+step*.012+interaction*.105,-.67-interaction*.21);
+ arm.rotation.x=T.MathUtils.lerp(-.035,-.075,hold)+step*.027;
+ arm.rotation.z=sign*T.MathUtils.lerp(.17,.10,hold);
+ wrist.rotation.set(T.MathUtils.lerp(-.075,.06,hold),sign*T.MathUtils.lerp(.08,-.075,hold),hand.roll,'XYZ');
  for(let n=0;n<hand.fingers.length;n++){
   const d=hand.fingers[n];
   if(d.thumb){
-   d.base.rotation.y=-sign*(.72-.26*grip);
+   d.base.rotation.y=sign*(.72-.48*grip);
    d.base.rotation.z=sign*.09;
    d.joints[0].rotation.x=-.19-.26*grip;
    d.joints[1].rotation.x=-.18-.34*grip;
   }else{
-   d.base.rotation.y=sign*(n-1.5)*(.062-.038*grip);
-   const curl=holding?(.23+.09*n):(.13+.09*n)+interaction*.57;
+   d.base.rotation.y=-sign*(n-1.5)*(.062-.038*grip);
+   const curl=T.MathUtils.lerp(.13+.09*n+interaction*.57,.23+.09*n,hold);
    d.joints[0].rotation.x=-curl;
    d.joints[1].rotation.x=-curl*.85;
    d.joints[2].rotation.x=-curl*.62;

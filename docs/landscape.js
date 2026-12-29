@@ -1,3 +1,4 @@
+import {overlapsPlot} from './land-plots.js?v=10';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 const cube=new T.BoxGeometry(1,1,1),mats=new Map();
 function material(c){if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}
@@ -41,7 +42,7 @@ export function addLandscape(scene,block,record=()=>{}){
  const palette=[0xc9c0ad,0xb7c2b9,0xc3b3a5,0xaebbc1,0xd4c4a8];
  for(const z of [-51,49,66])for(let i=0;i<13;i++){
  const x=(i-6)*10.2+(z===66?4:0),h=5+(i*13+Math.abs(z))%10,w=6+(i%3);
- if(Math.abs(x)<53&&Math.abs(z)<58){block(x,z,w,7);record(x,z,w,7,'Stadtgebäude')}box(p,x,h/2,z,w,h,7,palette[(i+Math.abs(z))%5]);box(p,x,h+.13,z,w+.25,.26,7.25,0x7d8580);
+ if(overlapsPlot(x,z,w,7))continue;if(Math.abs(x)<53&&Math.abs(z)<58){block(x,z,w,7);record(x,z,w,7,'Stadtgebäude')}box(p,x,h/2,z,w,h,7,palette[(i+Math.abs(z))%5]);box(p,x,h+.13,z,w+.25,.26,7.25,0x7d8580);
  for(let floor=1;floor<h-1;floor+=2.1)for(const side of [-1,1])box(p,x,floor,z+side*3.53,w*.76,.65,.065,0x718b90);
  }
  p.updateMatrixWorld(true);

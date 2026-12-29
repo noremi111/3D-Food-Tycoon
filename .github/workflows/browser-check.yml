@@ -58,11 +58,16 @@ jobs:
             await page.locator('#mainMenu').waitFor();
             const economyCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
-              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=10');
-              const {createRivalActors}=await import('/rival-actors.js?v=10');
-              const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE}=await import('/land-plots.js?v=10');
+              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=10.1');
+              const {createRivalActors}=await import('/rival-actors.js?v=10.1');
+              const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=10.1');
               const land=createLand(),c=createCompetition(null,land),p={id:'player',cash:800,tier:0,decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
               if(PLOTS.length!==6||PLOTS.some(x=>land.owner(x))||c.rivals.some(a=>a.tier!==0))throw Error('Fresh stand game invalid');
+              for(const lot of PLOTS){
+                const edge=localToWorld(lot,0,9.5),test=localToWorld(lot,2.15,2.8),local=worldToLocal(lot,test.x,test.z),b=worldBounds(lot,0,0,22,19);
+                const expected={p1:-29.95,p2:-18.05,p3:29.95}[lot.id];
+                if(Math.abs(expected===undefined?edge.z-21.8:edge.x-expected)>.0001||Math.abs(local.x-2.15)>.0001||Math.abs(local.z-2.8)>.0001||b.w!==lot.w||b.d!==lot.d)throw Error('Plot street frontage or orientation failed: '+lot.id);
+              }
               if(!land.buy('p1',p)||p.cash!==800-LAND_PRICE||land.buy('p1',c.rivals[0])||!land.build(p)||p.cash!==800-LAND_PRICE-BUILD_PRICE||p.tier!==1)throw Error('Land purchase failed');
               let elapsed=0,seed=123,tasks=new Set(),sale=false,standSale=false;
               const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};

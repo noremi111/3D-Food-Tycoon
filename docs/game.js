@@ -53,10 +53,17 @@ function rebuild(){
  tag(box(shell,RACK.x,1.03,RACK.z,RACK.w+.08,.10,RACK.d+.08,0xc0cfcb),'Burger-Ablage','rack');
  foodRack=new T.Group();foodRack.position.set(RACK.x,1.085,RACK.z);shell.add(foodRack);refreshRack();
  for(let i=0;i<4;i++){const q=queueSlot(i);const m=box(shell,q.x,.133,q.z,.58,.008,.075,0xd3ac68);m.raycast=()=>{};}
- station(2.8,-3.35,1.45,1.0,1.1,'Spüle','counter',0xa4b6b3);
- tag(box(shell,2.8,1.16,-3.35,.8,.07,.7,0x536a6f),'Spüle','counter');
- const faucet=mesh(shell,2.8,1.35,-3.66,.038,.34,.038,0xa6b8b8,cyl);faucet.material=styleMat(0xa6b8b8,'metal');
- tag(faucet,'Spüle','counter');tag(box(shell,2.8,1.52,-3.53,.07,.06,.24,0xa6b8b8),'Spüle','counter');
+ // Sink rotated 90 degrees, aligned with the right-hand preparation area.
+ // Its working face points left into the aisle; the tap is on the wall side.
+ const sink={x:3.85,z:-3.55,w:.95,d:1.45};
+ station(sink.x,sink.z,sink.w,1.0,sink.d,'Spüle','counter',0xa4b6b3);
+ const sinkTop=tag(box(shell,sink.x,1.13,sink.z,sink.w+.04,.08,sink.d+.04,0xc0cfcb),'Spüle','counter');
+ sinkTop.material=styleMat(0xc0cfcb,'metal');
+ tag(box(shell,sink.x-.06,1.178,sink.z,.66,.025,.82,0x536a6f),'Spüle','counter');
+ const faucet=mesh(shell,sink.x+.35,1.32,sink.z,.038,.31,.038,0xa6b8b8,cyl);faucet.material=styleMat(0xa6b8b8,'metal');
+ tag(faucet,'Spüle','counter');
+ const spout=tag(box(shell,sink.x+.22,1.475,sink.z,.28,.06,.07,0xa6b8b8),'Spüle','counter');spout.material=styleMat(0xa6b8b8,'metal');
+ tag(box(shell,sink.x+.085,1.43,sink.z,.055,.10,.055,0xa6b8b8),'Spüle','counter');
  kitchen.attach(shell);
 }
 rebuild();

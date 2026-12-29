@@ -1,4 +1,4 @@
-import {overlapsPlot} from './land-plots.js?v=10';
+import {overlapsPlot} from './land-plots.js?v=10.1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest} from './guest-model.js?v=4';
 import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=9';
@@ -13,12 +13,12 @@ function sign(p,text,x,y,z,w,h,bg,fg=0xffffff){
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);p.add(m);
 }
-function facade(world,x,z,kind,block){
- const p=group(world,x,0,z);p.rotation.y=Math.PI; // all storefronts face the road from the south sidewalk
+function facade(world,x,z,kind,block,rotation=Math.PI,scale=1){
+ const p=group(world,x,0,z);p.rotation.y=rotation;p.scale.setScalar(scale);
  const h=kind==='bank'?6.1:kind==='cinema'?5.4:3.8,w=9.0,d=7.6,front=d/2;
  const colors={bank:0xe3dbc6,market:0xeeddbb,cinema:0xc07b65,rental:0xb8ced0};
  const accent={bank:0x425c64,market:0x568355,cinema:0x754459,rental:0x467c94};
- part(p,0,h/2,0,w,h,d,colors[kind]);block(x,z,w,d);
+ part(p,0,h/2,0,w,h,d,colors[kind]);const turned=Math.abs(Math.sin(rotation))>.5;block(x,z,(turned?d:w)*scale,(turned?w:d)*scale);
  part(p,0,h+.16,0,w+.3,.32,d+.3,accent[kind]);
  part(p,0,.24,front+.05,w,.45,.17,0x93928a);
  if(kind==='bank'){
@@ -81,8 +81,8 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  for(let i=0;i<9;i++){
   const x=(i-4)*12;
   if(crossings.some(c=>Math.abs(x-c)<.1))continue;
-  if(types[i]){let xx=x,zz=27;if(overlapsPlot(xx,zz,9,7.6)){zz=23;xx=x<0?-13:13;if(types[i]==='rental'||types[i]==='cinema'){xx=x<0?-15.6:15.6;zz=-8}}if(!overlapsPlot(xx,zz,9,7.6)){facade(fixed,xx,zz,types[i],block);record(xx,zz,9,7.6,types[i])}}else if(!overlapsPlot(x,27,7.6,7.5))house(x,27,i);
-  if(![1,4,7].includes(i)){const z=[0,8].includes(i)?-30:-18;if(!overlapsPlot(x,z,7.6,7.5))house(x,z,i+2)}
+  if(!types[i]&&!overlapsPlot(x,27,7.6,7.5))house(x,27,i);
+  if(![1,3,4,5,7].includes(i)){const z=[0,8].includes(i)?-30:-18;if(!overlapsPlot(x,z,7.6,7.5))house(x,z,i+2)}
   for(const z of [8.65,21.45]){if(z<10&&Math.abs(x+4)<14)continue;treeGuard(fixed,x+4,z,block)}
   if(i%2===0){bench(fixed,x-2,21.35,1,block);if(Math.abs(x-2)>14)bench(fixed,x-2,8.85,-1,block)}
   if(i%3===0){hydrant(fixed,x+1,19.25,block);if(Math.abs(x+1)>13)hydrant(fixed,x+1,10.9,block)}
@@ -90,6 +90,7 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  addStreetDetails(fixed,x-4.1,21.45,i,block);if(Math.abs(x-4.1)>15)addStreetDetails(fixed,x-4.1,8.65,i+1,block);
   if(i%2===0){for(const z of [10.8,19.2]){if(z<12&&Math.abs(x+2)<14)continue;part(fixed,x+2,1.6,z,.11,3.2,.11,0x4c5f58);part(fixed,x+2,3.2,z,.50,.15,.45,0xffe6ad)}}
  }
+ for(const [kind,x,z,rotation] of [['rental',-14.5,-14.5,-Math.PI/2],['bank',-14.5,4.2,-Math.PI/2],['market',14.5,4.2,Math.PI/2],['cinema',14.5,-14.5,Math.PI/2]]){facade(fixed,x,z,kind,block,rotation,.75);record(x,z,7.6*.75,9*.75,kind);part(fixed,x+Math.sign(x)*3.25,.04,z,1.0,.07,1.8,0xc1beb1)}
  // Footpath connectors stay clear of tree pits and street furniture.
  part(fixed,0,.025,7.4,2.1,.06,4.2,0xc1beb1);
  batch(world);paveStreet(world,crossings);

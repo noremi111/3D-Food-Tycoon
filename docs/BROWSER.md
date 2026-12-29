@@ -8,3 +8,6 @@ Android landscape: left joystick, swipe right side to turn/look, furniture butto
 Aim at floor and place table and nearby chair. Take guest order, collect ingredients for 5 euros at fridge, grill for 5 seconds, collect burger and serve for 35 euros. Decorations speed arrivals. Four expansion stages. Save cash, furniture, tier and served count locally (not transient orders). Reset clears local progress. Guest models/pathing are simplified; assets are procedural.
 ## Validation
 JavaScript syntax parsed without executing. Browser smoke workflow checks startup and UI selection in headless Chromium; Android device testing still required.
+
+## v0.5 – Kitchen and city life
+Fridge door opens automatically and closes after interaction; ingredients appear in the player's right hand. Grill displays browning patty, steam and a world-space seconds countdown; completed burger is visible and can be collected into the right hand. Both hands have a walking/reaching pose. Mobile city has four moving cars and six animated pedestrians; desktop six and ten respectively. New bank, cinema, supermarket and car rental are decorative facades, not interactive interiors. Sidewalk props include fenced tree beds, benches, hydrants and gutter drains. Static city meshes are instanced. Existing save format is unchanged. Animation and real-device validation pending.

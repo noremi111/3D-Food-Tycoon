@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=10.1';
+import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=11';
 import {createHouse,makeTreeCrown,mat,PAL} from './visual-style.js?v=9';
 import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE,worldBounds} from './land-plots.js?v=10.1';
 import {standShell} from './stand-world.js?v=10.1';
@@ -78,9 +78,9 @@ export function createRivalBuildings(world,rivals){
   return b})}
  sync();return {sync,bounds}
 }
-export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerReputation=()=>50,land=null,playerLocation=()=>({x:0,z:0})){
- const p=group(shell,w/2-.17,1.88,playerTier()===0?-.05:2.15);p.rotation.y=-Math.PI/2;
- if(playerTier()===0){p.scale.setScalar(.68);for(const x of [-1.4,1.4])part(p,x,-1.34,-.10,.12,2.68,.14,0x795b3e)}
+export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerReputation=()=>50,land=null,playerLocation=()=>({x:0,z:0}),publicBoard=false,playerPowered=()=>true){
+ const p=publicBoard?group(shell,0,1.75,0):group(shell,w/2-.17,1.88,playerTier()===0?-.05:2.15);p.rotation.y=publicBoard?0:-Math.PI/2;
+ if(!publicBoard&&playerTier()===0){p.scale.setScalar(.68);for(const x of [-1.4,1.4])part(p,x,-1.34,-.10,.12,2.68,.14,0x795b3e)}
  part(p,0,0,-.045,3.25,2.48,.10,0x795b3e);
  const canvas=document.createElement('canvas');canvas.width=1120;canvas.height=830;
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
@@ -95,7 +95,7 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
   rect(0,15,120,7.5,'#667579');for(const x of CROSSINGS)rect(x,-1.5,7.5,83,'#667579');
   c.strokeStyle='#f3e5b3';c.lineWidth=1.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(X(-60),Z(15));c.lineTo(X(60),Z(15));for(const x of CROSSINGS){c.moveTo(X(x),Z(-43));c.lineTo(X(x),Z(40))}c.stroke();c.setLineDash([]);
   for(const b of buildings)rect(b.x,b.z,b.w,b.d,b.name==='Wohnhaus'?'#c5b49b':'#9dabad');
-  c.textAlign='center';c.font='bold 11px system-ui';c.fillStyle='#384c4a';for(const b of buildings){const names={bank:'Bank',market:'Markt',cinema:'Kino',rental:'Autoverleih'};if(names[b.name])c.fillText(names[b.name],X(b.x),Z(b.z)+4)}
+  c.textAlign='center';c.font='bold 11px system-ui';c.fillStyle='#384c4a';for(const b of buildings){const names={bank:'Bank',market:'Markt',cinema:'Kino',rental:'Autoverleih',hall:'Gemeindehaus',generator:'Generator'};if(names[b.name])c.fillText(names[b.name],X(b.x),Z(b.z)+4)}
   for(const x of [-54.5,54.5])rect(x,15,3,10.8,'#454e50');
   if(land)for(const p of PLOTS){const owner=land.owner(p);rect(p.x,p.z,p.w,p.d,'#a9b98b',owner==='player'?'#278b50':owner?'#bd433e':'#8c805b');c.fillStyle='#44513b';c.font='bold 14px system-ui';c.textAlign='center';c.fillText(p.id.toUpperCase()+(owner?'':' · 300 €'),X(p.x),Z(p.z)+p.d*scale/2-5)}
   const pd=dimensions(playerTier()),pl=playerLocation(),pb=worldBounds(pl,0,0,pd.w,pd.d);rect(pb.x,pb.z,pb.w,pb.d,'#e8dcc5','#278b50');
@@ -106,10 +106,10 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
   for(const [x,name] of [[-24,'Weststraße'],[24,'Oststraße']]){c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}
   c.textAlign='left';c.fillStyle='#345c60';c.font='bold 21px system-ui';c.fillText('N ↑',x0+12,y0+28);
   c.fillStyle='#344d4a';c.font='bold 25px system-ui';c.fillText('KONKURRENZ',745,139);
-  c.font='bold 20px system-ui';c.fillStyle='#278b50';c.fillText('Dein Ansehen: '+Math.round(playerReputation())+'/100',745,105);
+  c.font='bold 20px system-ui';c.fillStyle='#278b50';c.fillText('Dein Ansehen: '+Math.round(playerReputation())+'/100 · Strom '+(playerPowered()?'AN':'AUS'),745,105);
   let y=182;for(const a of rivals){
    c.fillStyle='#bd433e';c.fillRect(745,y-19,13,22);c.fillStyle='#5e3530';c.font='bold 24px system-ui';c.fillText(a.name,767,y);
-   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of [(a.tier===0?'Stand':'Stufe '+a.tier)+'  ·  '+a.cash+' €','Ansehen: '+Math.round(reputation(a.reputation))+'/100','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Schlange: '+a.queue.length+'  ·  Warten: '+a.waiting]){y+=31;c.fillText(line,745,y)}y+=40
+   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of [(a.tier===0?'Stand':'Stufe '+a.tier)+'  ·  '+a.cash+' €','Ansehen: '+Math.round(reputation(a.reputation))+'/100','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Strom: '+(a.powered===false?'AUS':'AN')+' · Schlange: '+a.queue.length]){y+=31;c.fillText(line,745,y)}y+=40
   }
   c.fillStyle='#278b50';c.fillRect(745,620,15,15);c.fillStyle='#344d4a';c.font='19px system-ui';c.fillText('Eigener Imbiss',770,634);c.fillStyle='#bd433e';c.fillRect(745,655,15,15);c.fillStyle='#344d4a';c.fillText('Konkurrenz',770,669);
   c.fillStyle='#59665d';c.font='17px system-ui';c.fillText('Benutzen: Karte vergrößern',745,727);

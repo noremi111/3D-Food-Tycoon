@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
-import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=10.1';
+import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=11';
 import {mat} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1);
 const ball=new T.SphereGeometry(1,8,6);
@@ -51,7 +51,7 @@ export function createRivalActors(scene,rivals){
  });
  function tick(dt,px,pz){
   for(const s of shops){
-   const {a,root,owner}=s,w=a.worker,t=w.task,working=w.phase==='work',visible=Math.hypot(a.x-px,a.z-pz)<43;
+   const {a,root,owner}=s,w=a.worker,t=w.task,working=w.phase==='work',visible=!!a.excursion||Math.hypot(a.x-px,a.z-pz)<43;
    root.position.set(a.x,0,a.z);root.rotation.y=a.rotation;root.visible=visible;
    // Allocate visual actors only for actual simulation customers. No duplicated economic events.
    const ids=new Set(a.customers.map(g=>g.id));
@@ -66,11 +66,11 @@ export function createRivalActors(scene,rivals){
     if(t.kind==='build'){for(const arm of arms){arm.upper.rotation.x=-.82+pulse;arm.fore.rotation.x=-.65}}
    }
    owner.meal.plate.visible=t?.kind==='serve';owner.tool.visible=t?.kind==='grill'&&working;
-   const label=t?(t.kind==='build'?buildLabel[t.plan.kind]:taskLabel[t.kind]):a.cook>0?'Burger grillt':'Bereit';
+   const label=a.excursion?a.excursion.label:a.powered===false?'Stromausfall':t?(t.kind==='build'?buildLabel[t.plan.kind]:taskLabel[t.kind]):a.cook>0?'Burger grillt':'Bereit';
    if(label!==owner.last){owner.last=label;owner.sign.material.map=badgeTexture(a.owner+' · '+label,'task');owner.sign.material.needsUpdate=true}
    const gp=grillPosition(a.tier);s.grill.position.set(gp.x,1.14,gp.z);s.food.plate.visible=a.cook>0||a.stock>0;
    s.food.food.scale.setScalar(a.cook>0?.83:1);
-   s.clock.visible=a.cook>0;
+   s.clock.visible=a.cook>0&&a.powered!==false;
    const clockText='Grill '+Math.ceil(a.cook)+' s';if(a.cook>0&&clockText!==s.lastClock){s.lastClock=clockText;s.clock.material.map=badgeTexture(clockText,'task');s.clock.material.needsUpdate=true}
    for(const g of a.customers){
     let v=s.visitors.get(g.id);if(!v){v=visitor(root,g.id+(a.id==='dock'?0:100));s.visitors.set(g.id,v)}

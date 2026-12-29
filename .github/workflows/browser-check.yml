@@ -15,6 +15,7 @@ on:
       - 'docs/rival-actors.js'
       - 'docs/land-plots.js'
       - 'docs/stand-world.js'
+      - 'docs/civic-power.js'
       - '.github/workflows/browser-check.yml'
   workflow_dispatch:
 permissions:
@@ -41,6 +42,7 @@ jobs:
           node --input-type=module --check < docs/rival-actors.js
           node --input-type=module --check < docs/land-plots.js
           node --input-type=module --check < docs/stand-world.js
+          node --input-type=module --check < docs/civic-power.js
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Launch browser and validate startup
@@ -58,8 +60,8 @@ jobs:
             await page.locator('#mainMenu').waitFor();
             const economyCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
-              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=10.1');
-              const {createRivalActors}=await import('/rival-actors.js?v=10.1');
+              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=11');
+              const {createRivalActors}=await import('/rival-actors.js?v=11');
               const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=10.1');
               const land=createLand(),c=createCompetition(null,land),p={id:'player',cash:800,tier:0,decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
               if(PLOTS.length!==6||PLOTS.some(x=>land.owner(x))||c.rivals.some(a=>a.tier!==0))throw Error('Fresh stand game invalid');
@@ -86,6 +88,22 @@ jobs:
               if(JSON.stringify(createCompetition(c.snapshot(),createLand(land.snapshot())).snapshot())!==JSON.stringify(c.snapshot()))throw Error('Rival save roundtrip failed');
               return {rivals:c.snapshot(),claims:land.snapshot(),tasks:[...tasks],sale,standSale};
             });console.log('Competitors validated:',economyCheck);
+            const powerCheck=await page.evaluate(async()=>{
+              const {createPowerGame}=await import('/civic-power.js?v=11');
+              const shops=['player','dock','express'].map(id=>({id,name:id,x:0,z:0,rotation:0}));
+              const civic={sync(){},socketPoint(){return {x:0,z:0}},cratePoint:{x:0,z:0}};
+              const p=createPowerGame(shops,civic,a=>a,()=>false,null,()=>{},()=>{});
+              p.takeKit();p.socket('dock');
+              if(shops[1].powered!==false||shops[1].grudge.player!==4||p.hasKit())throw Error('Sabotage transaction failed');
+              p.takeKit();p.socket('express');if(shops[2].powered===false||!p.hasKit())throw Error('Sabotage cooldown failed');
+              const snap=p.snapshot();
+              const copy=['player','dock','express'].map(id=>({id,name:id}));
+              const q=createPowerGame(copy,civic,a=>a,()=>false,snap,()=>{},()=>{});
+              if(copy[1].powered!==false||copy[1].grudge.player!==4||!q.hasKit())throw Error('Power save migration failed');
+              const damaged=createPowerGame(copy,civic,a=>a,()=>false,{shops:{player:{powered:false}}},()=>{},()=>{});
+              damaged.socket('player');if(copy[0].powered!==true||copy[0].powerShield!==35)throw Error('Reconnect failed');
+              return snap;
+            });console.log('Power sabotage validated:',powerCheck);
             const handCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
               const {buildHand,poseHand}=await import('/hand-rig.js?v=8.5');

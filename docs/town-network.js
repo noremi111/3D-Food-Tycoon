@@ -25,15 +25,15 @@ export function sideStreets(world,block,record){
   }
   for(const z of [-43,40]){part(p,x,.013,z,10.5,.05,4.0,0x69767b);for(const s of [-1,1])part(p,x+s*4.9,.13,z, .22,.25,3.8,0xbcb4a6)}
   const side=Math.sign(x);
-  for(const [xx,z,i] of [[x-side*9,-24,2],[x-side*9,-35,3],[x+side*12,-27,4],[x+side*12,-38,5],[x-side*9,37,6],[x+side*12,37,7]]){
-   createHouse(p,xx,z,i+Math.abs(x),block,(xx<x?Math.PI/2:-Math.PI/2));record(xx,z,7.6,7.5,'Wohnhaus');
+  for(const [xx,z,i] of [[x-side*9,-29,2],[x-side*9,-40,3],[x+side*12,-27,4],[x+side*12,-38,5],[x-side*9,37,6],[x+side*12,37,7]]){
+   createHouse(p,xx,z,i+Math.abs(x),block,(xx<x?Math.PI/2:-Math.PI/2));record(xx,z,7.5,7.6,'Wohnhaus');
   }
   for(const z of [-37,-15,4,34]){
    const xx=x-side*5.25;const g=group(p,xx,0,z);part(g,0,.08,0,1.25,.16,1.25,0x9b9f87);makeTreeCrown(g,Math.abs(z)%4,.85+(Math.abs(z)%3)*.10);block(xx,z,1.25,1.25);
   }
  }
  // Shared paths: rival entrances join the side-street sidewalks.
- for(const s of [-1,1])part(p,s*30.7,.06,-5,4.7,.12,2.0,PAL.paving);
+ for(const s of [-1,1])part(p,s*31.5,.06,-5,5.2,.12,2.0,PAL.paving);
  return p
 }
 export function createRivalBuildings(world,rivals){

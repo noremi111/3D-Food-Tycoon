@@ -99,13 +99,13 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
   if(actor===victim||victim.powered===false||victim.powerShield>0||globalCooldown>0||actor.powered===false)return false;
   victim.powered=false;victim.powerDecision=0;victim.grudge[actor.id]=Math.min(20,(victim.grudge[actor.id]||0)+4);globalCooldown=90;
   if(victim.worker){victim.worker.task=null;victim.worker.phase='idle';victim.worker.route=[]}
-  civic.sync();notify(victim===player?actor.name+' hat deinen Strom sabotiert! Gehe zum Generator.':actor.name+' hat '+victim.name+' den Strom abgestellt.');return true
+  civic.sync();notify(victim===player?actor.name+' hat deinen Strom sabotiert! Gehe zum Generator.':actor.name+' hat '+victim.name+' den Strom abgestellt.',victim===player?'Kein Strom – zum Generator!':actor===player?'Strom getrennt.':null);return true
  }
- function repair(a){if(a.powered!==false)return false;a.powered=true;a.powerShield=35;civic.sync();notify(a===player?'Strom wieder angeschlossen!':a.name+' hat den Strom wiederhergestellt.');return true}
- function takeKit(){if(kit)return notify('Du hast bereits eine Sabotage-Ausrüstung.');kit=true;save();notify('Ausrüstung genommen. Gehe zum Generator und wähle einen fremden Anschluss.')}
+ function repair(a){if(a.powered!==false)return false;a.powered=true;a.powerShield=35;civic.sync();notify(a===player?'Strom wieder angeschlossen!':a.name+' hat den Strom wiederhergestellt.',a===player?'Strom wieder da.':null);return true}
+ function takeKit(){if(kit)return notify('Du hast bereits eine Sabotage-Ausrüstung.');kit=true;save();notify('Ausrüstung genommen. Gehe zum Generator und wähle einen fremden Anschluss.','Ausrüstung erhalten.')}
  function socket(id){const a=get(id);if(!a)return;if(a===player){if(repair(a))save();else notify('Dein Strom ist bereits verbunden.');return}
   if(!kit)return notify('Hole zuerst Ausrüstung im Gemeindehaus.');
-  if(player.powered===false)return notify('Stelle zuerst deinen eigenen Strom wieder her.');
+  if(player.powered===false)return notify('Stelle zuerst deinen eigenen Strom wieder her.','Erst eigenen Strom herstellen.');
   if(a.powered===false)return notify('Dieser Anschluss ist bereits getrennt.');
   if(globalCooldown>0||a.powerShield>0)return notify('Sabotage-Sperre aktiv. Warte '+Math.ceil(Math.max(globalCooldown,a.powerShield))+' s.');
   if(cut(player,a)){kit=false;save()}

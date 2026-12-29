@@ -1,8 +1,8 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=10';
+import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=10.1';
 import {createHouse,makeTreeCrown,mat,PAL} from './visual-style.js?v=9';
-import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE} from './land-plots.js?v=10';
-import {standShell} from './stand-world.js?v=10';
+import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE,worldBounds} from './land-plots.js?v=10.1';
+import {standShell} from './stand-world.js?v=10.1';
 const cube=new T.BoxGeometry(1,1,1);
 function part(p,x,y,z,w,h,d,c,kind='matte'){const m=new T.Mesh(cube,mat(c,kind));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
 function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -67,8 +67,8 @@ export function createRivalBuildings(world,rivals){
   o.tier=a.tier;o.stamp=[a.tier,a.tables,a.seats,a.decor].join(':');
  }
  function sync(){for(const o of roots)if(o.stamp!==[o.a.tier,o.a.tables,o.a.seats,o.a.decor].join(':'))rebuild(o)}
- function bounds(){return rivals.flatMap(a=>{const {w,d}=dimensions(a.tier),s=Math.sign(a.rotation);
-  const local=(x,z,lw,ld)=>s?({x:a.x+s*z,z:a.z-s*x,w:ld,d:lw}):({x:a.x+x,z:a.z+z,w:lw,d:ld});
+ function bounds(){return rivals.flatMap(a=>{const {w,d}=dimensions(a.tier);
+  const local=(x,z,lw,ld)=>worldBounds(a,x,z,lw,ld);
   if(a.tier===0)return [local(0,-1.30,2.9,.8),local(2.13,-1.30,1.15,.85),local(STAND.fridge.x,STAND.fridge.z,.78,.70),local(STAND.grill.x,STAND.grill.z,.95,.70),...[-2.4,2.4].flatMap(x=>[-3.65,-.70].map(z=>local(x,z,.14,.14)))];
   const f=(w-2)/2,xx=f/2+1,gp=grillPosition(a.tier);
   const b=[local(0,-d/2,w,.25),local(-w/2,0,.25,d),local(w/2,0,.25,d),local(-xx,d/2,f,.25),local(xx,d/2,f,.25),local(0,-1.25,3,.8),local(2.13,-1.25,1.15,.85),local(gp.x,gp.z,1.5,1.1),local(-3.9,gp.z,1.25,1.05)];
@@ -98,10 +98,10 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
   c.textAlign='center';c.font='bold 11px system-ui';c.fillStyle='#384c4a';for(const b of buildings){const names={bank:'Bank',market:'Markt',cinema:'Kino',rental:'Autoverleih'};if(names[b.name])c.fillText(names[b.name],X(b.x),Z(b.z)+4)}
   for(const x of [-54.5,54.5])rect(x,15,3,10.8,'#454e50');
   if(land)for(const p of PLOTS){const owner=land.owner(p);rect(p.x,p.z,p.w,p.d,'#a9b98b',owner==='player'?'#278b50':owner?'#bd433e':'#8c805b');c.fillStyle='#44513b';c.font='bold 14px system-ui';c.textAlign='center';c.fillText(p.id.toUpperCase()+(owner?'':' · 300 €'),X(p.x),Z(p.z)+p.d*scale/2-5)}
-  const pd=dimensions(playerTier()),pl=playerLocation();rect(pl.x,pl.z,pd.w,pd.d,'#e8dcc5','#278b50');
-  for(const a of rivals){const s=dimensions(a.tier);rect(a.x,a.z,a.rotation?s.d:s.w,a.rotation?s.w:s.d,'#f1d5bc','#bd433e')}
-  c.font='bold 18px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText(playerTier()===0?'DEIN STAND':'DEIN IMBISS',X(pl.x),Z(pl.z-pd.d/2)-9);
-  c.fillStyle='#9e342c';for(const a of rivals)c.fillText(a.name,X(a.x),Z(a.z)-(a.rotation?dimensions(a.tier).w:dimensions(a.tier).d)*scale/2-9);
+  const pd=dimensions(playerTier()),pl=playerLocation(),pb=worldBounds(pl,0,0,pd.w,pd.d);rect(pb.x,pb.z,pb.w,pb.d,'#e8dcc5','#278b50');
+  for(const a of rivals){const s=dimensions(a.tier),b=worldBounds(a,0,0,s.w,s.d);rect(b.x,b.z,b.w,b.d,'#f1d5bc','#bd433e')}
+  c.font='bold 18px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText(playerTier()===0?'DEIN STAND':'DEIN IMBISS',X(pl.x),Z(pl.z-pb.d/2)-9);
+  c.fillStyle='#9e342c';for(const a of rivals)c.fillText(a.name,X(a.x),Z(a.z-worldBounds(a,0,0,dimensions(a.tier).w,dimensions(a.tier).d).d/2)-9);
   c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Hauptstraße',X(0),Z(15)+5);
   for(const [x,name] of [[-24,'Weststraße'],[24,'Oststraße']]){c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}
   c.textAlign='left';c.fillStyle='#345c60';c.font='bold 21px system-ui';c.fillText('N ↑',x0+12,y0+28);

@@ -1,8 +1,9 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {localToWorld,worldToLocal} from './land-plots.js?v=10.1';
-import {dimensions} from './competition.js?v=12';
+import {localToWorld,worldToLocal,worldBounds} from './land-plots.js?v=13';
+import {TOWN} from './town-layout.js?v=13';
+import {dimensions} from './competition.js?v=13';
 import {maxPurchase,purchaseIngredients} from './supplies.js?v=12';
-export const HALL={x:0,z:-12}, GENERATOR={x:0,z:-44};
+export const HALL=TOWN.services.hall, GENERATOR=TOWN.generator;
 const IDS=['player','dock','express'], COLORS=[0x4ab781,0x5698db,0xd66a50];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,12),ball=new T.SphereGeometry(1,12,8),mats=new Map();
@@ -14,14 +15,15 @@ function sign(p,text,x,y,z,w,h,color='#30493f'){
  const tex=new T.CanvasTexture(cn);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);p.add(m);return m
 }
 export function createCivicWorld(world,block,record,tag,shops,location){
- const root=group(world),hall=group(root,HALL.x,HALL.z),gen=group(root,GENERATOR.x,GENERATOR.z);
- function wall(x,z,w,d){box(hall,x,1.8,z,w,3.6,d,0xe5d6b7);block(HALL.x+x,HALL.z+z,w,d)}
+ const root=group(world),hall=group(root,HALL.x,HALL.z),gen=group(root,GENERATOR.x,GENERATOR.z);hall.rotation.y=HALL.rotation;gen.rotation.y=GENERATOR.rotation;
+ const addBlock=(site,x,z,w,d)=>{const b=worldBounds(site,x,z,w,d);block(b.x,b.z,b.w,b.d)};
+ function wall(x,z,w,d){box(hall,x,1.8,z,w,3.6,d,0xe5d6b7);addBlock(HALL,x,z,w,d)}
  box(hall,0,.045,0,10,.12,8,0xc0ad89);
  wall(0,-4,10,.28);for(const s of [-1,1]){wall(s*4.86,0,.28,8);wall(s*3.13,4,3.74,.28);box(hall,s*3.1,1.9,4.16,1.65,1.35,.055,0x6a969e);box(hall,s*3.1,2.52,4.20,1.8,.12,.08,0xf2e5c7)}
  box(hall,0,3.12,4,2.6,.96,.28,0xe5d6b7);box(hall,0,3.73,0,10.5,.28,8.5,0x566b62);
  for(const s of [-1,1]){const r=box(hall,s*2.6,4.42,0,5.7,.19,8.8,0x8d4e3e);r.rotation.z=-s*.24}
  box(hall,0,4.99,0,.18,.18,8.9,0x70483b);box(hall,0,.07,5,3.2,.15,2.1,0xc4bfb0);sign(hall,'GEMEINDEHAUS',0,3.22,4.17,4.5,.65);
- record(HALL.x,HALL.z,10,8,'hall');
+ record(HALL.x,HALL.z,HALL.w,HALL.d,'hall');
  const mapMount=group(hall,-1.7,-3.65);
  // The wooden game-prop chest has decorative, non-functional future item models.
  const crate=group(hall,3.1,-2.35);box(crate,0,.37,0,1.65,.73,.92,0x8e613b);box(crate,0,.78,0,1.76,.10,1,0x6c5138);
@@ -30,12 +32,12 @@ export function createCivicWorld(world,block,record,tag,shops,location){
  box(crate,.22,.88,-.08,.38,.04,.11,0xc5cbd0);box(crate,.47,.88,-.08,.15,.07,.12,0x443b32);
  for(const x of [.2,.55]){box(crate,x,.97,.22,.12,.15,.12,0x526d3e,ball);box(crate,x,1.065,.22,.05,.05,.06,0x65746b)}
  sign(crate,'SABOTAGE-KISTE',0,1.34,.50,1.8,.35);crate.traverse(m=>{if(m.isMesh)tag(m,'Sabotage-Kiste · Ausrüstung nehmen','sabotageCrate')});
- block(HALL.x+3.1,HALL.z-2.35,1.8,1.1);
- const cratePoint={x:HALL.x+3.1,z:HALL.z-1.05};
+ addBlock(HALL,3.1,-2.35,1.8,1.1);
+ const cratePoint=localToWorld(HALL,3.1,-1.05);
  box(gen,0,.12,0,5.5,.24,3.7,0x9ca49a);box(gen,0,1.12,-.42,4.7,1.8,2.3,0xd3a63e);
  box(gen,0,2.08,-.42,4.9,.18,2.4,0x434d45);
  for(let i=0;i<8;i++)box(gen,-2.19+i*.19,1.25,-1.59,.07,1.15,.04,0x414c46);
- sign(gen,'POWER GENERATOR',0,2.48,1.0,4.2,.55);block(GENERATOR.x,GENERATOR.z-.42,4.7,2.3);record(GENERATOR.x,GENERATOR.z,5.5,3.7,'generator');
+ sign(gen,'POWER GENERATOR',0,2.48,1.0,4.2,.55);addBlock(GENERATOR,0,-.42,4.7,2.3);record(GENERATOR.x,GENERATOR.z,GENERATOR.w,GENERATOR.d,'generator');
  const plugs=IDS.map((id,i)=>{
   const x=-1.52+i*1.52, socket=group(gen,x,.81),p=box(socket,0,1.22,0,1.27,.68,.18,0x39463f);
   const led=box(socket,0,1.45,.115,.17,.13,.08,0x67d484);led.material=new T.MeshBasicMaterial({color:0x67d484});
@@ -55,7 +57,7 @@ export function createCivicWorld(world,block,record,tag,shops,location){
    const desc=(r.id==='player'?(on?'Dein Strom · verbunden':'Dein Strom · wieder einstecken'):(on?a.name+' · Stecker ziehen':a.name+' · ohne Strom'));
    r.socket.traverse(m=>{if(m.isMesh)tag(m,desc,'powerSocket',r.id)});
    const stamp=[from.x,from.z,on].join(':');if(stamp===r.stamp)continue;r.stamp=stamp;
-   const end=new T.Vector3(GENERATOR.x+r.x+r.plug.position.x,r.plug.position.y,GENERATOR.z+.81+r.plug.position.z);
+   const ep=localToWorld(GENERATOR,r.x+r.plug.position.x,.81+r.plug.position.z),end=new T.Vector3(ep.x,r.plug.position.y,ep.z);
    // Surface cable is deliberately stylized; endpoints follow relocations.
    const start=new T.Vector3(from.x,.18,from.z),mid=new T.Vector3(from.x,.065,from.z-1.3);
    const points=[start,mid,new T.Vector3(from.x,.065,-39),new T.Vector3(end.x,.065,-39),new T.Vector3(end.x,.065,end.z+1),end];
@@ -63,7 +65,7 @@ export function createCivicWorld(world,block,record,tag,shops,location){
    r.cable.geometry.dispose();r.cable.geometry=new T.TubeGeometry(curve,Math.max(32,Math.ceil(curve.getLength()/1.1)),.045,5,false);
   }
  }
- return {root,mapMount,cratePoint,sync,socketPoint:id=>({x:GENERATOR.x+plugs.find(r=>r.id===id).x,z:GENERATOR.z+2.35})}
+ return {root,mapMount,cratePoint,sync,socketPoint:id=>localToWorld(GENERATOR,plugs.find(r=>r.id===id).x,2.35)}
 }
 // Grid-based walking, using the same obstacle test as the player. No teleportation.
 function route(start,goal,blocked){

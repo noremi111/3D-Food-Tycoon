@@ -1,4 +1,4 @@
-import {overlapsPlot} from './land-plots.js?v=10';
+import {overlapsPlot} from './land-plots.js?v=10.1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 const cube=new T.BoxGeometry(1,1,1),mats=new Map();
 function material(c){if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}

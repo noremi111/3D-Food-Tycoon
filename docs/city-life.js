@@ -1,7 +1,8 @@
-import {overlapsPlot} from './land-plots.js?v=10.1';
+import {worldBounds,localToWorld} from './land-plots.js?v=13';
+import {TOWN} from './town-layout.js?v=13';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest} from './guest-model.js?v=4';
-import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=9';
+import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=13';
 const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,6);
 const materials=new Map();
 function material(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)}
@@ -46,11 +47,11 @@ function facade(world,x,z,kind,block,rotation=Math.PI,scale=1){
  addShopTrim(p,w,h,front,accent[kind]);
 }
 // The supermarket replaces its former solid decorative facade. Its front faces Oststraße.
-function openMarket(world,block,record){
- const x=14.5,z=4.2,p=group(world,x,0,z);p.rotation.y=Math.PI/2;
+function openMarket(world,block,record,site){
+ const {x,z,rotation}=site,p=group(world,x,0,z);p.rotation.y=rotation;
  const w=6.75,d=5.7,h=3.0,front=d/2;
- const wall=(lx,lz,lw,ld)=>{part(p,lx,h/2,lz,lw,h,ld,0xeeddbb);block(x+lz,z-lx,ld,lw)};
- const solid=(lx,y,lz,lw,lh,ld,c)=>{const m=part(p,lx,y,lz,lw,lh,ld,c);block(x+lz,z-lx,ld,lw);return m};
+ const wall=(lx,lz,lw,ld)=>{part(p,lx,h/2,lz,lw,h,ld,0xeeddbb);{const b=worldBounds(site,lx,lz,lw,ld);block(b.x,b.z,b.w,b.d)}};
+ const solid=(lx,y,lz,lw,lh,ld,c)=>{const m=part(p,lx,y,lz,lw,lh,ld,c);{const b=worldBounds(site,lx,lz,lw,ld);block(b.x,b.z,b.w,b.d)};return m};
  part(p,0,.06,0,w,.12,d,0xd5cfb9);part(p,0,h+.1,0,w+.18,.22,d+.18,0x568355);
  wall(0,-front,w,.24);for(const s of [-1,1]){wall(s*(w/2-.12),0,.24,d);wall(s*2.35,front,2.05,.24)}
  part(p,0,2.69,front,2.65,.62,.24,0xeeddbb);
@@ -74,8 +75,8 @@ function openMarket(world,block,record){
  const screen=part(p,.66,1.46,-1.87,.36,.19,.08,0x88af8d);
  const label=sign(p,'BURGER-ZUTATEN · 5 €',0,1.75,-1.32,2.62,.46,0x315d43);
  for(const m of [desk,top,register,screen,label])m.userData={type:'market',label:'Kasse · Burger-Zutaten kaufen'};
- record(x,z,d,w,'market');
- return {root:p,point:{x:x-.40,z}}
+ record(x,z,site.w,site.d,'market');
+ return {root:p,point:localToWorld(site,0,.4)}
 }
 function treeGuard(p,x,z,block){
  const g=group(p,x,0,z);part(g,0,.09,0,1.55,.18,1.55,0x8e9584);part(g,0,.195,0,1.39,.035,1.39,0x776a4b);
@@ -107,35 +108,32 @@ function batch(p){
  p.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material.map||o.material.transparent)return;const k=o.geometry.uuid+o.material.uuid;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)});
  for(const list of buckets.values()){if(list.length<3)continue;const first=list[0],inst=new T.InstancedMesh(first.geometry,first.material,list.length);list.forEach((o,i)=>{inst.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));o.removeFromParent()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();p.add(inst)}
 }
-export function createCityLife(scene,world,block,house,mobile,crossings=[],record=()=>{}){
- const fixed=group(world),moving=group(scene);
- const types={1:'rental',3:'bank',5:'market',7:'cinema'};
- for(let i=0;i<9;i++){
-  const x=(i-4)*12;
-  if(crossings.some(c=>Math.abs(x-c)<.1))continue;
-  if(!types[i]&&!overlapsPlot(x,27,7.6,7.5))house(x,27,i);
-  if(![1,3,4,5,7].includes(i)){const z=[0,8].includes(i)?-30:-18;if(!overlapsPlot(x,z,7.6,7.5))house(x,z,i+2)}
-  for(const z of [8.65,21.45]){if(z<10&&Math.abs(x+4)<14)continue;treeGuard(fixed,x+4,z,block)}
-  if(i%2===0){bench(fixed,x-2,21.35,1,block);if(Math.abs(x-2)>14)bench(fixed,x-2,8.85,-1,block)}
-  if(i%3===0){hydrant(fixed,x+1,19.25,block);if(Math.abs(x+1)>13)hydrant(fixed,x+1,10.9,block)}
-  for(const z of [11.42,18.58])drain(fixed,x+2.7,z);
- addStreetDetails(fixed,x-4.1,21.45,i,block);if(Math.abs(x-4.1)>15)addStreetDetails(fixed,x-4.1,8.65,i+1,block);
-  if(i%2===0){for(const z of [10.8,19.2]){if(z<12&&Math.abs(x+2)<14)continue;part(fixed,x+2,1.6,z,.11,3.2,.11,0x4c5f58);part(fixed,x+2,3.2,z,.50,.15,.45,0xffe6ad)}}
+export function createCityLife(scene,world,block,house,mobile,crossings=[],record=()=>{},town=TOWN){
+ const fixed=group(world),moving=group(scene),m=town.mainZ,half=town.roadHalf;
+ // All services use the generated main-road frontage. The supermarket keeps
+ // its working interior and checkout; the other facades remain as before.
+ for(const kind of ['rental','bank','cinema']){
+  const site=town.services[kind];facade(fixed,site.x,site.z,kind,block,site.rotation,1);
+  record(site.x,site.z,site.w,site.d,kind);
  }
- for(const [kind,x,z,rotation] of [['rental',-14.5,-14.5,-Math.PI/2],['bank',-14.5,4.2,-Math.PI/2],['market',14.5,4.2,Math.PI/2],['cinema',14.5,-14.5,Math.PI/2]]){if(kind==='market')continue;facade(fixed,x,z,kind,block,rotation,.75);record(x,z,7.6*.75,9*.75,kind);part(fixed,x+Math.sign(x)*3.25,.04,z,1.0,.07,1.8,0xc1beb1)}
- // Footpath connectors stay clear of tree pits and street furniture.
- part(fixed,0,.025,7.4,2.1,.06,4.2,0xc1beb1);
- batch(world);paveStreet(world,crossings);
- const market=openMarket(world,block,record);
+ // Place only objects already admitted by the planner's full canopy/doorway checks.
+ for(const t of town.trees)treeGuard(fixed,t.x,t.z,block);
+ for(const o of town.streetObjects)addStreetDetails(fixed,o.x,o.z,o.variant,block);
+ for(let x=-town.half+5;x<town.half-3;x+=9){
+  if(crossings.some(c=>Math.abs(x-c)<7))continue;
+  for(const z of [m-3.58,m+3.58])drain(fixed,x,z);
+ }
+ batch(world);paveStreet(world,crossings,half,m);
+ const market=openMarket(world,block,record,town.services.market);
  const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
- for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-49+i*17,.03,dir===1?13.35:16.65);cars.push(obj)}
- for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-46+i*(92/(mobile?6:10)),.13,i%3===0?9.9:20.3);rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}
+ for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-half+7+i*(2*half-14)/(mobile?4:6),.03,m+(dir===1?-1.65:1.65));cars.push(obj)}
+ for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-town.half+2+i*(2*town.half-4)/(mobile?6:10),.13,m+(i%3===0?-5.3:5.3));rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}
  const sideCars=[];
- for(let i=0;i<crossings.length;i++){const c=car(moving,colors[(i+2)%colors.length]);c.x=crossings[i];c.z=-39+i*13;c.dir=1;c.speed=4.2;c.pause=0;c.stopped=false;sideCars.push(c)}
+ for(let i=0;i<crossings.length;i++){const c=car(moving,colors[(i+2)%colors.length]);c.x=crossings[i];c.z=town.minZ+4+i*13;c.dir=1;c.speed=4.2;c.pause=0;c.stopped=false;sideCars.push(c)}
  function tick(dt,px,pz){
-  for(const c of sideCars){if(c.pause>0)c.pause-=dt;else{const stop=c.dir===1?9.6:20.4;if(!c.stopped&&Math.abs(c.z-stop)<.27){c.pause=2.6;c.stopped=true}else c.z+=c.dir*c.speed*dt;if(c.z>38||c.z<-41){c.z=Math.max(-41,Math.min(38,c.z));c.dir*=-1;c.stopped=false}if(Math.abs(c.z-15)>9)c.stopped=false}c.g.position.set(c.x+c.dir*1.65,.03,c.z);c.g.rotation.y=c.dir===1?0:Math.PI;c.g.visible=Math.hypot(c.g.position.x-px,c.z-pz)<65;if(c.g.visible&&c.pause<=0)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
-  for(const c of cars){const p=c.g.position;p.x+=c.dir*c.speed*dt;if(p.x>59)p.x=-59;if(p.x<-59)p.x=59;c.g.visible=Math.hypot(p.x-px,p.z-pz)<65;if(c.g.visible)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
-  for(const o of people){const p=o.rig.root.position;p.x+=o.dir*o.speed*dt;if(p.x>56)p.x=-56;if(p.x<-56)p.x=56;o.time+=dt;o.rig.root.visible=Math.hypot(p.x-px,p.z-pz)<35;if(o.rig.root.visible)poseGuest(o.rig,{time:o.time,walk:1,mood:'neutral'})}
+  for(const c of sideCars){if(c.pause>0)c.pause-=dt;else{const stop=m+(c.dir===1?-5.4:5.4);if(!c.stopped&&Math.abs(c.z-stop)<.27){c.pause=2.6;c.stopped=true}else c.z+=c.dir*c.speed*dt;if(c.z>town.maxZ-2||c.z<town.minZ+2){c.z=Math.max(town.minZ+2,Math.min(town.maxZ-2,c.z));c.dir*=-1;c.stopped=false}if(Math.abs(c.z-m)>9)c.stopped=false}c.g.position.set(c.x+c.dir*1.65,.03,c.z);c.g.rotation.y=c.dir===1?0:Math.PI;c.g.visible=Math.hypot(c.g.position.x-px,c.z-pz)<65;if(c.g.visible&&c.pause<=0)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
+  for(const c of cars){const p=c.g.position;p.x+=c.dir*c.speed*dt;if(p.x>half-1)p.x=-half+1;if(p.x<-half+1)p.x=half-1;c.g.visible=Math.hypot(p.x-px,p.z-pz)<65;if(c.g.visible)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
+  for(const o of people){const p=o.rig.root.position;p.x+=o.dir*o.speed*dt;if(p.x>town.half-1)p.x=-town.half+1;if(p.x<-town.half+1)p.x=town.half-1;o.time+=dt;o.rig.root.visible=Math.hypot(p.x-px,p.z-pz)<35;if(o.rig.root.visible)poseGuest(o.rig,{time:o.time,walk:1,mood:'neutral'})}
  }
  return {tick,market};
 }

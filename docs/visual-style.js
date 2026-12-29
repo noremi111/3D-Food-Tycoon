@@ -86,7 +86,7 @@ function label(p,lines,x,y,z,w,h,bg,fg=0xfff0cc,rotation=0){
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);m.rotation.y=rotation;m.userData.ownedVisual=true;p.add(m);return m
 }
 export function disposeVisuals(root){root.traverse(o=>{if(o.userData.ownedVisual){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}if(o.userData.ownedTile){o.material.dispose();o.dispose()}})}
-export function dinerArchitecture(shell,w,d,tier,block){
+export function dinerArchitecture(shell,w,d,tier,block,kitchenLayout={grill:{x:-1.3,z:-3.35}}){
  const p=group(shell);const accent=[0,0xb95c42,0x478d89,0x547c63,0x3e6474][tier],front=d/2,back=-d/2,h=3.3;
  // Continuous floor and grouted, instanced tile surface. Original footprint is retained.
  part(p,0,.045,0,w,.13,d,0xa9a092);
@@ -125,9 +125,9 @@ export function dinerArchitecture(shell,w,d,tier,block){
  label(p,['GUTEN APPETIT'],w/2-.16,2.13,1.55,1.52,.62,accent,0xfff0cc,-Math.PI/2);
  label(p,['TAKE AWAY'], -w/2+.16,2.13,1.55,1.52,.62,0x537b70,0xfff0cc,Math.PI/2);
  // Extractor directly above the existing grill, fixed to kitchen side of room.
- part(p,-1.3,2.73,-3.60,1.70,.30,1.02,0xb2c1bd,cube,'metal');
- part(p,-1.3,2.97,-3.66,.47,.30,.40,0x9eaeaa,cube,'metal');
- for(let i=0;i<5;i++)part(p,-1.86+i*.28,2.555,-3.60,.18,.04,.67,0x657a76);
+ part(p,kitchenLayout.grill.x,2.73,kitchenLayout.grill.z,1.70,.30,1.02,0xb2c1bd,cube,'metal');
+ part(p,kitchenLayout.grill.x,2.97,kitchenLayout.grill.z-.06,.47,.30,.40,0x9eaeaa,cube,'metal');
+ for(let i=0;i<5;i++)part(p,kitchenLayout.grill.x-.56+i*.28,2.555,kitchenLayout.grill.z,.18,.04,.67,0x657a76);
  // Simple wall-mounted storage stays behind equipment.
  part(p,2.65,2.0,back+.31,1.6,.085,.38,PAL.wood);
  for(let i=0;i<4;i++)part(p,2.10+i*.30,2.17,back+.31,.085,.25,.085,i%2?0xc4774c:0xe6c57f,cyl);

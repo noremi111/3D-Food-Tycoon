@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {CROSSINGS,dimensions,RULES} from './competition.js?v=9';
+import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=9.1';
 import {createHouse,makeTreeCrown,mat,PAL} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1);
 function part(p,x,y,z,w,h,d,c,kind='matte'){const m=new T.Mesh(cube,mat(c,kind));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
@@ -54,16 +54,26 @@ export function createRivalBuildings(world,rivals){
   part(root,0,.035,front+.6,1.8,.07,1.05,0x9b8e73);
   // Interior silhouettes and paid-for furniture, visible through the shop windows.
   part(root,0,.65,-1.25,3.0,1.05,.8,0xb38150);part(root,0,1.22,-1.25,3.1,.10,.9,0xe7d2ab);
-  for(let i=0;i<a.tables;i++){const x=(i%2?1:-1)*(2.5+Math.floor(i/4)*2.1),z=1.3+Math.floor(i/2)%2*2.0;part(root,x,.89,z,1.05,.10,1.05,0xb38150);part(root,x,.47,z,.12,.8,.12,0x805a3b)}
-  for(let i=0;i<a.seats;i++){const t=Math.floor(i/2),x=(t%2?1:-1)*(2.5+Math.floor(t/4)*2.1),z=1.3+Math.floor(t/2)%2*2.0+(i%2?-.80:.80);part(root,x,.52,z,.50,.11,.50,a.color);part(root,x,.29,z,.09,.43,.09,0x805a3b)}
-  for(let i=0;i<a.decor;i++){const x=(i%2?1:-1)*(w/2-.55),z=-d/2+1+Math.floor(i/2)*1.5;part(root,x,.32,z,.40,.42,.40,0xb77854);const g=group(root,x,.32,z);makeTreeCrown(g,i%4,.28)}
+  const gp=grillPosition(a.tier);part(root,gp.x,.61,gp.z,1.5,.96,1.1,0x687976);part(root,gp.x,1.11,gp.z,1.5,.10,1.1,0x303d3d);for(let i=0;i<7;i++)part(root,gp.x-.58+i*.19,1.17,gp.z,.025,.025,.9,0x929d9e);
+  part(root,-3.9,1.11,gp.z,1.25,2,1.05,0xb4c7c9);part(root,-3.9,1.42,gp.z+.54,.11,.44,.10,0x53676e);
+  part(root,2.13,.56,-1.25,1.15,.88,.85,0x647873);part(root,2.13,1.04,-1.25,1.23,.10,.93,0xc0cfcb);
+  for(let i=0;i<a.tables;i++){const {x,z}=tablePosition(i);part(root,x,.89,z,1.05,.10,1.05,0xb38150);part(root,x,.47,z,.12,.8,.12,0x805a3b)}
+  for(let i=0;i<a.seats;i++){const {x,z}=seatPosition(i);part(root,x,.52,z,.50,.11,.50,a.color);part(root,x,.29,z,.09,.43,.09,0x805a3b)}
+  for(let i=0;i<a.decor;i++){const {x,z}=plantPosition(i,a.tier);part(root,x,.32,z,.40,.42,.40,0xb77854);const g=group(root,x,.32,z);makeTreeCrown(g,i%4,.28)}
   o.tier=a.tier;o.stamp=[a.tier,a.tables,a.seats,a.decor].join(':');
  }
  function sync(){for(const o of roots)if(o.stamp!==[o.a.tier,o.a.tables,o.a.seats,o.a.decor].join(':'))rebuild(o)}
- function bounds(){return rivals.map(a=>{const {w,d}=dimensions(a.tier);return {x:a.x,z:a.z,w:d,d:w}})}
+ function bounds(){return rivals.flatMap(a=>{const {w,d}=dimensions(a.tier),s=Math.sign(a.rotation);
+  const local=(x,z,lw,ld)=>({x:a.x+s*z,z:a.z-s*x,w:ld,d:lw});
+  const f=(w-2)/2,xx=f/2+1,gp=grillPosition(a.tier);
+  const b=[local(0,-d/2,w,.25),local(-w/2,0,.25,d),local(w/2,0,.25,d),local(-xx,d/2,f,.25),local(xx,d/2,f,.25),local(0,-1.25,3,.8),local(2.13,-1.25,1.15,.85),local(gp.x,gp.z,1.5,1.1),local(-3.9,gp.z,1.25,1.05)];
+  for(let i=0;i<a.tables;i++){const p=tablePosition(i);b.push(local(p.x,p.z,1.05,1.05))}
+  for(let i=0;i<a.seats;i++){const p=seatPosition(i);b.push(local(p.x,p.z,.5,.5))}
+  for(let i=0;i<a.decor;i++){const p=plantPosition(i,a.tier);b.push(local(p.x,p.z,.40,.40))}
+  return b})}
  sync();return {sync,bounds}
 }
-export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag){
+export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerReputation=()=>50){
  const p=group(shell,w/2-.17,1.88,2.15);p.rotation.y=-Math.PI/2;
  part(p,0,0,-.045,3.25,2.48,.10,0x795b3e);
  const canvas=document.createElement('canvas');canvas.width=1120;canvas.height=830;
@@ -89,9 +99,10 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag){
   for(const [x,name] of [[-24,'Weststraße'],[24,'Oststraße']]){c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}
   c.textAlign='left';c.fillStyle='#345c60';c.font='bold 21px system-ui';c.fillText('N ↑',x0+12,y0+28);
   c.fillStyle='#344d4a';c.font='bold 25px system-ui';c.fillText('KONKURRENZ',745,139);
+  c.font='bold 20px system-ui';c.fillStyle='#278b50';c.fillText('Dein Ansehen: '+Math.round(playerReputation())+'/100',745,105);
   let y=182;for(const a of rivals){
    c.fillStyle='#bd433e';c.fillRect(745,y-19,13,22);c.fillStyle='#5e3530';c.font='bold 24px system-ui';c.fillText(a.name,767,y);
-   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of ['Stufe '+a.tier+'  ·  '+a.cash+' €','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Schlange: '+a.queue.length+'  ·  Warten: '+a.waiting]){y+=31;c.fillText(line,745,y)}y+=62
+   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of ['Stufe '+a.tier+'  ·  '+a.cash+' €','Ansehen: '+Math.round(reputation(a.reputation))+'/100','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Schlange: '+a.queue.length+'  ·  Warten: '+a.waiting]){y+=31;c.fillText(line,745,y)}y+=40
   }
   c.fillStyle='#278b50';c.fillRect(745,620,15,15);c.fillStyle='#344d4a';c.font='19px system-ui';c.fillText('Eigener Imbiss',770,634);c.fillStyle='#bd433e';c.fillRect(745,655,15,15);c.fillStyle='#344d4a';c.fillText('Konkurrenz',770,669);
   c.fillStyle='#59665d';c.font='17px system-ui';c.fillText('Benutzen: Karte vergrößern',745,727);

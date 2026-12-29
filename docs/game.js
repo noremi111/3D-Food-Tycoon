@@ -3,6 +3,7 @@ import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=4';
 import {createKitchenEffects} from './kitchen-effects.js?v=5';
 import {createCityLife} from './city-life.js?v=7';
 import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=7';
+import {addLandscape} from './landscape.js?v=8';
 const $=id=>document.getElementById(id);
 let menuOpen=true,hasPlayed=false,buildMode=false,hasSave=false;
 const touch=navigator.maxTouchPoints>0;document.body.classList.toggle('touch',touch);
@@ -10,8 +11,8 @@ const renderer=new T.WebGLRenderer({antialias:!touch,powerPreference:'high-perfo
 renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.25:1.75));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;
 document.body.prepend(renderer.domElement);
-const canvas=renderer.domElement,scene=new T.Scene();scene.background=new T.Color(PAL.sky);scene.fog=new T.Fog(PAL.sky,40,130);
-const camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.08,150);camera.rotation.order='YXZ';
+const canvas=renderer.domElement,scene=new T.Scene();scene.background=new T.Color(PAL.sky);scene.fog=new T.Fog(PAL.sky,48,175);
+const camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.08,200);camera.rotation.order='YXZ';
 scene.add(new T.HemisphereLight(0xfff2d8,0x8ba18b,1.75));const sun=new T.DirectionalLight(0xffe2b9,2.25);sun.position.set(-18,28,20);scene.add(sun);
 const mats=new Map(), cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,16);
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}
@@ -25,11 +26,15 @@ box(world,0,-.17,0,120,.3,120,PAL.grass);
 box(world,0,.005,15,120,.045,7.5,PAL.road);box(world,0,.06,9.7,120,.14,3,PAL.paving);box(world,0,.06,20.3,120,.14,3,PAL.paving);
 for(let i=-6;i<=6;i++)box(world,i*8,.033,15,3,.015,.1,0xf4e6ad);
 const city=createCityLife(scene,world,block,house,touch);
+addLandscape(scene,block);
 const kitchen=createKitchenEffects(scene);
-const state={cash:200,tier:1,served:0,held:'',cook:0,ready:false,decor:0,selected:'',notice:'Kaufe einen Tisch und einen Stuhl. Gäste kommen automatisch.'};
+const state={cash:200,tier:1,served:0,held:'',cook:0,ready:false,decor:0,selected:'',notice:'Nimm Bestellungen an der Theke auf. Richte Sitzplätze für Gäste ein.'};
 let yaw=0,pitch=0,px=0,pz=2.8,arrival=3;
 const W=()=>10+(state.tier-1)*4,D=()=>10+(state.tier-1)*3;
-let restaurantWalls=[],colliders=[];
+let restaurantWalls=[],colliders=[],storedFood=[],foodRack=null;
+const COUNTER={x:0,z:-1.30,w:2.9,d:.80},RACK={x:3.85,z:-2.0,w:1.15,d:.85};
+const queueSlot=i=>({x:0,z:-.18+i*.95});
+function isReserved(x,z,r=.48){return (Math.abs(x)<.72+r&&z>-.95-r&&z<D()/2+.1)||(Math.abs(x-COUNTER.x)<COUNTER.w/2+r&&Math.abs(z-COUNTER.z)<COUNTER.d/2+r)||(Math.abs(x-RACK.x)<RACK.w/2+r&&Math.abs(z-RACK.z)<RACK.d/2+r)}
 function solid(parent,x,y,z,w,h,d,c){const m=box(parent,x,y,z,w,h,d,c);restaurantWalls.push({x,z,w,d});return m}
 function tag(m,label,type,ref){m.userData={label,type,ref};return m}
 function station(x,z,w,h,d,label,type,c){const b=solid(shell,x,h/2+.11,z,w,h,d,c);tag(b,label,type);stations.push(b);return b}
@@ -40,9 +45,14 @@ function rebuild(){
  restaurantWalls.push({x:-3.3,z:-3.35,w:1.25,d:1.05});
  station(-1.3,-3.35,1.5,.96,1.1,'Grill','grill',0x687976);
  tag(box(shell,-1.3,1.11,-3.35,1.5,.1,1.1,0x303d3d),'Grill','grill');
- station(.7,-2.85,1.65,1.0,1.1,'Serviertheke','counter',PAL.darkWood);
- const top=tag(box(shell,.7,1.16,-2.85,1.75,.15,1.22,0xe7d2ab),'Serviertheke','counter');
- decorateCounter(architecture,.7,-2.85,tag);
+ station(COUNTER.x,COUNTER.z,COUNTER.w,1.0,COUNTER.d,'Bedienungstheke','counter',PAL.darkWood);
+ tag(box(shell,COUNTER.x,1.16,COUNTER.z,COUNTER.w+.08,.15,COUNTER.d+.08,0xe7d2ab),'Bedienungstheke','counter');
+ decorateCounter(architecture,COUNTER.x,COUNTER.z,tag);
+ for(let i=0;i<5;i++){const m=box(shell,-1.15+i*.55,.56,COUNTER.z+.415,.09,.78,.045,PAL.teal);tag(m,'Bedienungstheke','counter')}
+ station(RACK.x,RACK.z,RACK.w,.88,RACK.d,'Burger-Ablage','rack',0x647873);
+ tag(box(shell,RACK.x,1.03,RACK.z,RACK.w+.08,.10,RACK.d+.08,0xc0cfcb),'Burger-Ablage','rack');
+ foodRack=new T.Group();foodRack.position.set(RACK.x,1.085,RACK.z);shell.add(foodRack);refreshRack();
+ for(let i=0;i<4;i++){const q=queueSlot(i);const m=box(shell,q.x,.133,q.z,.58,.008,.075,0xd3ac68);m.raycast=()=>{};}
  station(2.8,-3.35,1.45,1.0,1.1,'Spüle','counter',0xa4b6b3);
  tag(box(shell,2.8,1.16,-3.35,.8,.07,.7,0x536a6f),'Spüle','counter');
  const faucet=mesh(shell,2.8,1.35,-3.66,.038,.34,.038,0xa6b8b8,cyl);faucet.material=styleMat(0xa6b8b8,'metal');
@@ -50,6 +60,7 @@ function rebuild(){
  kitchen.attach(shell);
 }
 rebuild();
+function refreshRack(){if(!foodRack)return;foodRack.clear();for(let i=0;i<storedFood.length;i++){const meal=makeBurger(foodRack);meal.plate.position.set((i-1)*.34,0,0);meal.plate.traverse(o=>{if(o.isMesh)tag(o,'Burger-Ablage','rack')})}}
 function say(s){state.notice=s;$('notice').textContent=s}
 const prices={table:40,chair:20,plant:30},names={table:'Tisch',chair:'Stuhl',plant:'Pflanze'};
 function furnitureModel(kind){let group=new T.Group();
@@ -63,16 +74,35 @@ let preview=null,rotation=0;const ghostMat=new T.MeshBasicMaterial({color:0x79ff
 function rebuildGhost(kind){if(preview)scene.remove(preview);preview=kind?furnitureModel(kind):null;if(preview){preview.traverse(o=>{if(o.isMesh)o.material=ghostMat});preview.visible=false;scene.add(preview)}}
 function rotateFurniture(){if(menuOpen||!buildMode||!state.selected)return;rotation=(rotation+Math.PI/4)%(Math.PI*2);say('Ausrichtung: '+Math.round(rotation*180/Math.PI)+'°');}
 const storeKey='food-tycoon-browser-v1';
-try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&saved.v===1&&Number.isFinite(saved.cash)&&[1,2,3,4].includes(saved.tier)&&Array.isArray(saved.furniture)){state.cash=Math.max(0,saved.cash);state.tier=saved.tier;state.served=saved.served||0;rebuild();for(const f of saved.furniture)if(prices[f.kind]&&Number.isFinite(f.x)&&Number.isFinite(f.z))furnish(f.kind,f.x,f.z,false,Number.isFinite(f.rot)?f.rot:0)}}catch(e){console.warn(e)}
-function save(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,cash:state.cash,tier:state.tier,served:state.served,furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
+try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&saved.v===1&&Number.isFinite(saved.cash)&&[1,2,3,4].includes(saved.tier)&&Array.isArray(saved.furniture)){state.cash=Math.max(0,saved.cash);state.tier=saved.tier;state.served=saved.served||0;storedFood=Array(Math.min(3,Math.max(0,Math.floor(Number(saved.storedFood)||0)))).fill('Burger');rebuild();for(const f of saved.furniture)if(prices[f.kind]&&Number.isFinite(f.x)&&Number.isFinite(f.z)){let x=f.x,z=f.z;const radius=f.kind==='table'?.55:.35;const free=(a,b)=>Math.abs(a)<=W()/2-.7&&b>=-1.8&&b<=D()/2-.65&&!isReserved(a,b,radius)&&!furniture.some(o=>Math.hypot(a-o.x,b-o.z)<(o.kind==='table'||f.kind==='table'?.90:.68));if(!free(x,z)){let best=null;for(let a=-W()/2+1;a<=W()/2-1;a+=.5)for(let b=-1.5;b<=D()/2-.65;b+=.5)if(free(a,b)&&(!best||Math.hypot(a-x,b-z)<best.dist))best={a,b,dist:Math.hypot(a-x,b-z)};if(!best){state.cash+=prices[f.kind];continue}x=best.a;z=best.b}furnish(f.kind,x,z,false,Number.isFinite(f.rot)?f.rot:0)}}}catch(e){console.warn(e)}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,cash:state.cash,tier:state.tier,served:state.served,storedFood:storedFood.length,furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
 function select(k){if(k&&!buildMode)setBuildMode(true,false);state.selected=k;rotation=0;rebuildGhost(k);$('rotateFurniture').hidden=!k;document.querySelectorAll('[data-buy]').forEach(b=>b.classList.toggle('active',!!k&&b.dataset.buy===k));$('use').textContent=k?'Platzieren':buildMode?'Möbel wählen':'Benutzen';$('use').disabled=buildMode&&!k;if(k)say(names[k]+' auswählen: Ziele auf den Boden im Gästebereich.')}
 let guestSerial=0;
 function tableFor(c){return furniture.filter(t=>t.kind==='table'&&Math.hypot(t.x-c.x,t.z-c.z)<1.9).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]}
 function guestSeat(){return furniture.find(c=>c.kind==='chair'&&tableFor(c)&&!guests.some(g=>g.seat===c))}
-function spawn(){let seat=guestSeat();if(!seat)return;let table=tableFor(seat),rig=makeGuest(guestSerial++),group=rig.root;
- const dx=table.x-seat.x,dz=table.z-seat.z,angle=Math.atan2(dx,dz);
- const g={group,rig,seat,table,angle,stage:'walk',order:false,patience:100,timer:0,time:0,walk:0,sit:0,mood:'neutral',meal:null,handFood:null,route:[{x:0,z:D()/2-.7},{x:seat.x,z:seat.z}],routeIndex:0};
- group.position.set(0,.12,D()/2+2);scene.add(group);group.traverse(o=>{if(o.isMesh)tag(o,'Gast','guest',g)});guests.push(g);say('Ein neuer Gast ist unterwegs.')}
+const queue=()=>guests.filter(g=>g.stage==='queue');
+function spawn(){if(queue().length>=4||guests.length>=12)return;const rig=makeGuest(guestSerial++),group=rig.root;
+ const g={group,rig,seat:null,table:null,angle:0,stage:'queue',order:false,patience:100,timer:0,time:0,mood:'neutral',meal:null,handFood:null,entered:false,route:[],routeIndex:0};
+ group.position.set(0,.12,D()/2+2);scene.add(group);group.traverse(o=>{if(o.isMesh)tag(o,'Gast','guest',g)});guests.push(g);say('Ein neuer Gast stellt sich an der Theke an.')}
+function queueFront(){const g=queue()[0];if(!g||!g.entered)return null;const p=queueSlot(0);return Math.hypot(g.group.position.x-p.x,g.group.position.z-p.z)<.32?g:null}
+function routeToSeat(g){
+ const seat=guestSeat();if(!seat)return false;const table=tableFor(seat);if(!table)return false;
+ g.seat=seat;g.table=table;g.angle=Math.atan2(table.x-seat.x,table.z-seat.z);g.stage='walk';g.timer=0;
+ // Search an indoor half-meter grid, avoiding the fixed counter and furniture.
+ const step=.5,origin=g.group.position,goal={x:seat.x,z:seat.z},snap=v=>Math.round(v/step)*step;
+ const start={x:snap(origin.x),z:snap(origin.z)},end={x:snap(goal.x),z:snap(goal.z)},key=(x,z)=>x+','+z;
+ const open=[{...start,c:0,rank:0}],seen=new Map([[key(start.x,start.z),0]]),parents=new Map();let found=null;
+ const valid=(x,z)=>Math.abs(x)<W()/2-.37&&z>-.82&&z<D()/2-.35&&!restaurantWalls.some(b=>Math.abs(x-b.x)<b.w/2+.24&&Math.abs(z-b.z)<b.d/2+.24)&&!furniture.some(f=>f!==seat&&Math.abs(x-f.x)<(f.kind==='table'?.54:.28)+.23&&Math.abs(z-f.z)<(f.kind==='table'?.54:.28)+.23);
+ for(let count=0;open.length&&count<1600;count++){
+  open.sort((a,b)=>a.rank-b.rank);const cur=open.shift(),k=key(cur.x,cur.z);
+  if(k===key(end.x,end.z)){found=cur;break}
+  for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step]]){const x=cur.x+dx,z=cur.z+dz,nk=key(x,z),c=cur.c+1;if(!valid(x,z)||seen.has(nk)&&seen.get(nk)<=c)continue;seen.set(nk,c);parents.set(nk,cur);open.push({x,z,c,rank:c+Math.abs(x-end.x)/step+Math.abs(z-end.z)/step})}
+ }
+ if(!found){g.seat=g.table=null;g.stage='queue';return false}
+ const route=[];for(let p=found;key(p.x,p.z)!==key(start.x,start.z);p=parents.get(key(p.x,p.z)))route.unshift({x:p.x,z:p.z});route.push(goal);g.route=route;g.routeIndex=0;return true;
+}
+function takeOrder(g){if(g.order)return false;g.order=true;g.mood='happy';g.patience=100;if(routeToSeat(g))say('Bestellung: Burger. Der Gast geht zum Sitzplatz.');else say('Bestellung: Burger zum Mitnehmen.');return true}
+function counterAction(){const g=queueFront();if(!g)return say('Warte, bis der nächste Gast an der Theke steht.');if(!g.order){takeOrder(g);return}if(state.held!=='Burger')return say('Dieser Gast wartet auf einen Burger.');state.held='';state.cash+=35;state.served++;kitchen.trigger('serve');g.stage='leave';g.timer=0;g.route=[{x:0,z:D()/2+.5},{x:0,z:D()/2+3}];g.routeIndex=0;save();say('Burger zum Mitnehmen verkauft! +35 €')}
 function remove(g){scene.remove(g.group);if(g.meal)scene.remove(g.meal.plate);guests.splice(guests.indexOf(g),1)}
 function deliver(g){if(!g.order||g.stage!=='seated'||state.held!=='Burger')return false;
  kitchen.trigger('serve');state.held='';state.cash+=35;state.served++;g.stage='eat';g.timer=0;g.mood='happy';
@@ -87,8 +117,10 @@ function goOut(g,mood){g.stage='stand';g.timer=0;g.mood=mood;if(g.meal)g.meal.fo
 function turnGuest(g,angle,dt){let a=g.group.rotation.y;let diff=Math.atan2(Math.sin(angle-a),Math.cos(angle-a));g.group.rotation.y=a+diff*Math.min(1,dt*10)}
 function advanceGuest(g,dt){
  g.time+=dt;g.timer+=dt;let walk=0,sit=0,eat=0,bite=0;
- if(['walk','seated','sit'].includes(g.stage)){g.patience-=dt;if(g.patience<20)g.mood='upset';if(g.patience<=0){if(g.stage==='walk'){g.stage='leave';g.route=[{x:0,z:D()/2-.7},{x:0,z:D()/2+3}];g.routeIndex=0}else goOut(g,'upset');say('Ein Gast hat zu lange gewartet.')}}
- if(g.stage==='walk'||g.stage==='leave'){
+ if(['queue','walk','seated','sit'].includes(g.stage)){g.patience-=dt;if(g.patience<20)g.mood='upset';if(g.patience<=0){if(g.stage==='walk'||g.stage==='queue'){g.stage='leave';g.route=[{x:0,z:D()/2-.7},{x:0,z:D()/2+3}];g.routeIndex=0}else goOut(g,'upset');say('Ein Gast hat zu lange gewartet.')}}
+ if(g.stage==='queue'){
+ const q=queueSlot(queue().indexOf(g));let p=g.entered?q:{x:0,z:D()/2-.35};let dx=p.x-g.group.position.x,dz=p.z-g.group.position.z,l=Math.hypot(dx,dz);if(l<.10){g.entered=true;turnGuest(g,Math.PI,dt)}else{walk=1;turnGuest(g,Math.atan2(dx,dz),dt);const step=Math.min(l,dt*1.35);g.group.position.x+=dx/l*step;g.group.position.z+=dz/l*step}
+ }else if(g.stage==='walk'||g.stage==='leave'){
  const p=g.route[g.routeIndex],dx=p.x-g.group.position.x,dz=p.z-g.group.position.z,l=Math.hypot(dx,dz);
  if(l<.09){g.routeIndex++;if(g.routeIndex===g.route.length){if(g.stage==='leave'){remove(g);return}g.stage='sit';g.timer=0}}
  else{walk=1;turnGuest(g,Math.atan2(dx,dz),dt);const step=Math.min(l,dt*1.35);g.group.position.x+=dx/l*step;g.group.position.z+=dz/l*step}
@@ -102,18 +134,20 @@ const ray=new T.Raycaster(),center=new T.Vector2(),plane=new T.Plane(new T.Vecto
 const marker=new T.Mesh(new T.RingGeometry(.35,.47,24),new T.MeshBasicMaterial({color:0x9effa2,side:T.DoubleSide,depthTest:false}));marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=5;scene.add(marker);
 function target(){ray.setFromCamera(center,camera);ray.far=4;const hits=ray.intersectObjects([shell,...guests.map(g=>g.group),...furniture.map(f=>f.group)],true);for(const h of hits){let o=h.object,visible=true;for(let p=o;p;p=p.parent)if(!p.visible){visible=false;break}if(visible&&!o.isSprite)return o.userData}return undefined}
 function placement(allowInvalid=false){ray.setFromCamera(center,camera);if(!ray.ray.intersectPlane(plane,point)||camera.position.distanceTo(point)>5)return null;let x=Math.round(point.x*2)/2,z=Math.round(point.z*2)/2;
- const valid=Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&Math.hypot(x-px,z-pz)>=.85&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
+ const valid=Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&!isReserved(x,z,state.selected==='table'?.55:.35)&&Math.hypot(x-px,z-pz)>=.85&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
  return valid||allowInvalid?{x,z,valid}:null}
 function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wähle zuerst ein Möbelstück.');if(state.selected){const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.');return}
  let t=target();if(!t?.type)return say('Ziele auf einen Gast oder ein Küchengerät.');
- if(t.type==='guest'){let g=t.ref;if(g.stage==='eat')return say('Der Gast genießt sein Essen.');if(g.stage!=='seated')return say('Der Gast setzt sich zuerst hin.');if(!g.order){g.order=true;g.mood='happy';say('Bestellung: Burger. Zutaten aus dem Kühlschrank holen.')}else if(!deliver(g))say('Dieser Gast wartet auf einen Burger.');return}
+ if(t.type==='rack'){if(state.held==='Burger'&&storedFood.length<3){storedFood.push('Burger');state.held='';kitchen.trigger('serve');refreshRack();save();return say('Burger abgelegt. '+storedFood.length+'/3')}if(!state.held&&storedFood.length){storedFood.pop();state.held='Burger';kitchen.trigger('pickup');refreshRack();save();return say('Burger von der Ablage aufgenommen.')}return say(storedFood.length===3?'Ablage voll.':'Ablage: '+storedFood.length+'/3 Burger.')}
+ if(t.type==='counter'&&['Bedienungstheke','Serviertheke'].includes(t.label))return counterAction();
+ if(t.type==='guest'){let g=t.ref;if(g.stage==='queue'){if(g!==queueFront())return say('Bediene zuerst den vordersten Gast.');return counterAction()}if(g.stage==='eat')return say('Der Gast genießt sein Essen.');if(g.stage!=='seated')return say('Der Gast setzt sich zuerst hin.');if(!g.order){say('Bestellungen werden an der Theke aufgenommen.')}else if(!deliver(g))say('Dieser Gast wartet auf einen Burger.');return}
  if(t.type==='furniture'&&t.ref.kind==='table'&&state.held==='Burger'){const g=guests.find(g=>g.table===t.ref&&g.stage==='seated'&&g.order);if(g&&deliver(g))return;say('An diesem Tisch wartet keine Burger-Bestellung.');return}
- if(t.type==='fridge'){if(state.held||state.cash<5)return say('Hände voll oder zu wenig Geld.');if(!guests.some(g=>g.order&&g.stage==='seated'))return say('Nimm zuerst eine Bestellung auf.');kitchen.trigger('fridge');state.cash-=5;state.held='Zutaten';save();say('Zutaten geholt. Gehe zum Grill.')}
+ if(t.type==='fridge'){if(state.held||state.cash<5)return say('Hände voll oder zu wenig Geld.');if(!guests.some(g=>g.order&&['queue','walk','sit','seated'].includes(g.stage)))return say('Nimm zuerst eine Bestellung auf.');kitchen.trigger('fridge');state.cash-=5;state.held='Zutaten';save();say('Zutaten geholt. Gehe zum Grill.')}
  else if(t.type==='grill'){if(state.held==='Zutaten'&&!state.ready&&!state.cook){kitchen.trigger('grill');state.held='';state.cook=5;say('Burger wird gebraten…')}else if(state.ready&&!state.held){kitchen.trigger('pickup');state.held='Burger';state.ready=false;say('Burger fertig. Serviere ihn dem Gast.')}else say('Grill: Zutaten benötigt oder noch in Arbeit.')}
  else say('Serviere direkt beim Gast.');
 }
-function expand(){if(menuOpen||!buildMode)return;if(state.tier===4)return say('Größte Restaurantstufe erreicht.');const cost=state.tier*200;if(state.cash<cost)return say('Ausbau kostet '+cost+' €.');state.cash-=cost;state.tier++;rebuild();save();say('Restaurant erfolgreich erweitert!')}
-function collision(x,z){if(Math.abs(x)>58||Math.abs(z)>58)return true;const r=.28;return [...walls,...restaurantWalls,...furniture.map(f=>({x:f.x,z:f.z,w:f.kind==='table'?1.08:.56,d:f.kind==='table'?1.08:.56}))].some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)}
+function expand(){if(menuOpen||!buildMode)return;if(state.tier===4)return say('Größte Restaurantstufe erreicht.');const cost=state.tier*200;if(state.cash<cost)return say('Ausbau kostet '+cost+' €.');state.cash-=cost;state.tier++;rebuild();for(const g of guests)if(g.stage==='queue')g.entered=true;save();say('Restaurant erfolgreich erweitert!')}
+function collision(x,z){if(Math.abs(x)>53.5||Math.abs(z)>58)return true;const r=.28;return [...walls,...restaurantWalls,...furniture.map(f=>({x:f.x,z:f.z,w:f.kind==='table'?1.08:.56,d:f.kind==='table'?1.08:.56}))].some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)}
 function move(dx,dz){if(!collision(px+dx,pz))px+=dx;if(!collision(px,pz+dz))pz+=dz}
 const keys=new Set();let stick={x:0,y:0,id:null},look=null;
 
@@ -178,7 +212,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
  for(const g of [...guests])advanceGuest(g,dt);
  const p=state.selected?placement(true):null;marker.visible=!!p;if(p){marker.position.set(p.x,.15,p.z);marker.material.color.setHex(p.valid?0x9effa2:0xff6a69)}
  if(preview){preview.visible=!!p;if(p){preview.position.set(p.x,.12,p.z);preview.rotation.y=rotation;ghostMat.color.setHex(p.valid?0x79ffa4:0xff5555)}}
- hud-=dt;if(hud<=0){hud=.15;const t=target();$('target').hidden=!t?.label;if(t?.label)$('target').textContent=t.label;$('cash').textContent=state.cash+' €';$('detail').textContent=['','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · '+guests.length+' Gäste · '+state.served+' verkauft | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':'')}
+ hud-=dt;if(hud<=0){hud=.15;const t=target();$('target').hidden=!t?.label;if(t?.label)$('target').textContent=t.label;$('cash').textContent=state.cash+' €';$('detail').textContent=['','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · '+guests.length+' Gäste / '+queue().length+' Schlange · '+state.served+' verkauft | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':'')}
  city.tick(dt,px,pz);kitchen.tick(dt,state,Math.min(1,Math.hypot(side,forward)));
  renderer.render(scene,camera);kitchen.render(renderer,camera);
 }

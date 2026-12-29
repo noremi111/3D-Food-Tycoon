@@ -23,10 +23,10 @@ export function createKitchenEffects(scene){
  const food=makeBurger(arms[1].wrist);food.plate.children[0].visible=false;food.plate.position.set(-.04,.061,-.065);food.plate.scale.setScalar(1.05);food.plate.visible=false;
  const ingredients=group(arms[1].wrist,-.04,.04,-.07);
  part(ingredients,0,0,0,.20,.045,.18,0xe8c999);part(ingredients,-.04,.042,0,.069,.023,.069,0xa84c42,cyl);part(ingredients,.055,.04,0,.052,.025,.052,0x7db048,ball);ingredients.visible=false;
- function attach(shell){
+ function attach(shell,layout={fridge:{x:-3.3,z:-3.35},grill:{x:-1.3,z:-3.35}}){
   if(root){root.traverse(o=>{if(o.isSprite){o.material.map.dispose();o.material.dispose()}else if(o.userData.ownedMaterial)o.material.dispose()});root.removeFromParent()}
   root=group(shell);steam=[];timerKey='';
-  const fridge=group(root,-3.3,.11,-3.35);
+  const fridge=group(root,layout.fridge.x,.11,layout.fridge.z);
   // Open-front cabinet with shelves; hinged door remains raycastable.
   part(fridge,0,1,-.48,1.25,2,.09,0xb4c7c9);
   for(const s of [-1,1])part(fridge,s*.585,1,0,.08,2,1.05,0xc1d0d0);
@@ -37,7 +37,7 @@ export function createKitchenEffects(scene){
   part(door,1.11,1.30,.075,.075,.37,.075,0x53676e);
   part(door,.625,1.42,.05,1.16,.025,.025,0x81999b);
   fridge.traverse(o=>{if(o.isMesh)o.userData={label:'Kühlschrank',type:'fridge'}});
-  const grill=group(root,-1.3,1.165,-3.35);
+  const grill=group(root,layout.grill.x,1.165,layout.grill.z);
   for(let i=0;i<7;i++)part(grill,-.58+i*.19,-.015,0,.022,.023,.90,0x596062);
   const control=group(grill,0,-.15,.56);for(let i=0;i<3;i++){const k=part(control,-.38+i*.38,0,0,.061,.055,.055,0xbbbdb3,cyl);k.rotation.x=Math.PI/2}
   const raw=group(grill,0,.015,0);patty=part(raw,0,.028,0,.12,.034,.12,0xb26954,cyl);

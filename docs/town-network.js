@@ -1,8 +1,9 @@
+import {TOWN} from './town-layout.js?v=13';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=12';
+import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=13';
 import {createHouse,makeTreeCrown,mat,PAL} from './visual-style.js?v=9';
-import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE,worldBounds} from './land-plots.js?v=10.1';
-import {standShell} from './stand-world.js?v=10.1';
+import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE,worldBounds} from './land-plots.js?v=13';
+import {standShell} from './stand-world.js?v=13';
 const cube=new T.BoxGeometry(1,1,1);
 function part(p,x,y,z,w,h,d,c,kind='matte'){const m=new T.Mesh(cube,mat(c,kind));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
 function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -11,31 +12,32 @@ function label(p,lines,x,y,z,w,h,bg){
  lines.forEach((s,i)=>{c.font=(i===0?'bold 57px':'500 30px')+' system-ui';c.fillText(s,384,lines.length===1?96:62+i*71,710)});
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);p.add(m);m.userData.ownedSign=true;return m
 }
-export function sideStreets(world,block,record){
- const p=group(world);
- for(const x of CROSSINGS){
-  part(p,x,.010,-1.5,7.5,.045,83,PAL.road); // -43..40
-  for(const s of [-1,1])for(const [a,b] of [[-43,11.25],[18.75,40]]){
+export function sideStreets(world,block,record,town=TOWN){
+ const p=group(world),{mainZ:m,crossings,minZ,maxZ}=town;
+ for(const x of crossings){
+  part(p,x,.010,(minZ+maxZ)/2,7.5,.045,maxZ-minZ,PAL.road);
+  for(const s of [-1,1])for(const [a,b] of [[minZ,m-3.75],[m+3.75,maxZ]]){
    part(p,x+s*4.85,.055,(a+b)/2,2.2,.13,b-a,PAL.paving);
    part(p,x+s*3.86,.078,(a+b)/2,.22,.15,b-a,0xbcb4a6);
   }
-  for(let z=-40;z<=38;z+=5)if(Math.abs(z-15)>5)part(p,x,.041,z,.095,.012,2.0,0xf5e7af);
-  // Zebra crossings on all approaches; lines remain outside the crossing centre.
+  for(let z=minZ+2;z<maxZ-1;z+=5)if(Math.abs(z-m)>5)part(p,x,.041,z,.095,.012,2.0,0xf5e7af);
   for(const s of [-1,1])for(let i=0;i<7;i++){
-   part(p,x-3+i,.043,15+s*4.8,.46,.012,1.15,0xf5e7d2);
-   part(p,x+s*4.8,.043,15-3+i,1.15,.012,.46,0xf5e7d2);
+   part(p,x-3+i,.043,m+s*4.8,.46,.012,1.15,0xf5e7d2);
+   part(p,x+s*4.8,.043,m-3+i,1.15,.012,.46,0xf5e7d2);
   }
-  for(const z of [-43,40]){part(p,x,.013,z,10.5,.05,4.0,0x69767b);for(const s of [-1,1])part(p,x+s*4.9,.13,z, .22,.25,3.8,0xbcb4a6)}
-  const side=Math.sign(x);
-  for(const [xx,z,i] of [[x-side*9,-29,2],[x-side*9,-40,3],[x+side*12,-27,4],[x+side*12,-38,5],[x-side*9,37,6],[x+side*12,37,7]]){
-   if(overlapsPlot(xx,z,7.6,7.5))continue;createHouse(p,xx,z,i+Math.abs(x),block,(xx<x?Math.PI/2:-Math.PI/2));record(xx,z,7.5,7.6,'Wohnhaus');
-  }
-  for(const z of [-37,-15,4,34]){
-   const xx=x-side*5.25;if(overlapsPlot(xx,z,1.25,1.25))continue;const g=group(p,xx,0,z);part(g,0,.08,0,1.25,.16,1.25,0x9b9f87);makeTreeCrown(g,Math.abs(z)%4,.85+(Math.abs(z)%3)*.10);block(xx,z,1.25,1.25);
-  }
+  for(const z of [minZ,maxZ]){part(p,x,.013,z,10.5,.05,4.0,0x69767b);for(const s of [-1,1])part(p,x+s*4.9,.13,z,.22,.25,3.8,0xbcb4a6)}
  }
- // Shared paths: rival entrances join the side-street sidewalks.
- for(const s of [-1,1])part(p,s*31.5,.06,-5,5.2,.12,2.0,PAL.paving);
+ for(const [i,h] of town.homes.entries()){
+  createHouse(p,h.x,h.z,i+2,(x,z,w,d)=>{const b=worldBounds(h,0,0,w,d);block(b.x,b.z,b.w,b.d)},h.rotation);
+  record(h.x,h.z,h.w,h.d,'Wohnhaus');
+ }
+ // Approach paths are placed before buildings and use the exact same entrance axis.
+ for(const site of town.sites.filter(s=>s.kind==='start'||s.kind==='service'||s.kind==='home')){
+  const g=group(p,site.x,0,site.z);g.rotation.y=site.rotation;
+  const length=site.kind==='start'?site.frontDepth/2+.18:1.55;
+  const z=site.kind==='start'?length/2:site.frontDepth/2+.12;
+  part(g,0,.043,z,2.3,.04,length,0xc1beb1).raycast=()=>{};
+ }
  return p
 }
 export function createRivalBuildings(world,rivals){
@@ -89,21 +91,21 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
  function draw(){
   const c=canvas.getContext('2d');c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#f0e5cd';c.fillRect(0,0,1120,830);
   c.fillStyle='#345c60';c.fillRect(0,0,1120,76);c.fillStyle='#fff4d8';c.font='bold 34px system-ui';c.fillText('STADTPLAN  |  FOOD TYCOON',30,49);
-  const x0=50,y0=120,scale=5.5,X=x=>x0+(x+60)*scale,Z=z=>y0+(z+58)*scale;
-  c.fillStyle='#c1cfad';c.fillRect(x0,y0,660,638);
+  const x0=50,scale=660/(TOWN.roadHalf*2),y0=120+(638-116*scale)/2,X=x=>x0+(x+TOWN.roadHalf)*scale,Z=z=>y0+(z+58)*scale;
+  c.fillStyle='#c1cfad';c.fillRect(x0,120,660,638);
   function rect(x,z,w,d,fill,stroke){c.fillStyle=fill;c.fillRect(X(x-w/2),Z(z-d/2),w*scale,d*scale);if(stroke){c.lineWidth=4;c.strokeStyle=stroke;c.strokeRect(X(x-w/2),Z(z-d/2),w*scale,d*scale)}}
-  rect(0,15,120,7.5,'#667579');for(const x of CROSSINGS)rect(x,-1.5,7.5,83,'#667579');
-  c.strokeStyle='#f3e5b3';c.lineWidth=1.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(X(-60),Z(15));c.lineTo(X(60),Z(15));for(const x of CROSSINGS){c.moveTo(X(x),Z(-43));c.lineTo(X(x),Z(40))}c.stroke();c.setLineDash([]);
+  rect(0,TOWN.mainZ,TOWN.roadHalf*2,13.6,'#ddd4bf');rect(0,TOWN.mainZ,TOWN.roadHalf*2,7.5,'#667579');for(const x of CROSSINGS){rect(x,0,11.9,TOWN.maxZ-TOWN.minZ,'#ddd4bf');rect(x,0,7.5,TOWN.maxZ-TOWN.minZ,'#667579')}
+  c.strokeStyle='#f3e5b3';c.lineWidth=1.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(X(-TOWN.roadHalf),Z(TOWN.mainZ));c.lineTo(X(TOWN.roadHalf),Z(TOWN.mainZ));for(const x of CROSSINGS){c.moveTo(X(x),Z(TOWN.minZ));c.lineTo(X(x),Z(TOWN.maxZ))}c.stroke();c.setLineDash([]);
   for(const b of buildings)rect(b.x,b.z,b.w,b.d,b.name==='Wohnhaus'?'#c5b49b':'#9dabad');
   c.textAlign='center';c.font='bold 11px system-ui';c.fillStyle='#384c4a';for(const b of buildings){const names={bank:'Bank',market:'Markt',cinema:'Kino',rental:'Autoverleih',hall:'Gemeindehaus',generator:'Generator'};if(names[b.name])c.fillText(names[b.name],X(b.x),Z(b.z)+4)}
-  for(const x of [-54.5,54.5])rect(x,15,3,10.8,'#454e50');
-  if(land)for(const p of PLOTS){const owner=land.owner(p);rect(p.x,p.z,p.w,p.d,'#a9b98b',owner==='player'?'#278b50':owner?'#bd433e':'#8c805b');c.fillStyle='#44513b';c.font='bold 14px system-ui';c.textAlign='center';c.fillText(p.id.toUpperCase()+(owner?'':' · 300 €'),X(p.x),Z(p.z)+p.d*scale/2-5)}
+  for(const t of TOWN.trees)rect(t.x,t.z,1.8,1.8,'#748e65');for(const x of [-TOWN.half-1,TOWN.half+1])rect(x,TOWN.mainZ,3,10.8,'#454e50');
+  if(land)for(const p of PLOTS){const owner=land.owner(p);rect(p.x,p.z,p.w,p.d,'#a9b98b',owner==='player'?'#278b50':owner?'#bd433e':'#8c805b');c.fillStyle='#44513b';c.font='bold 11px system-ui';c.textAlign='center';c.fillText(p.id.toUpperCase()+(owner?'':' · 300 €'),X(p.x),Z(p.z)+p.d*scale/2-5)}
   const pd=dimensions(playerTier()),pl=playerLocation(),pb=worldBounds(pl,0,0,pd.w,pd.d);rect(pb.x,pb.z,pb.w,pb.d,'#e8dcc5','#278b50');
   for(const a of rivals){const s=dimensions(a.tier),b=worldBounds(a,0,0,s.w,s.d);rect(b.x,b.z,b.w,b.d,'#f1d5bc','#bd433e')}
-  c.font='bold 18px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText(playerTier()===0?'DEIN STAND':'DEIN IMBISS',X(pl.x),Z(pl.z-pb.d/2)-9);
+  c.font='bold 11px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText(playerTier()===0?'DEIN STAND':'DEIN IMBISS',X(pl.x),Z(pl.z-pb.d/2)-9);
   c.fillStyle='#9e342c';for(const a of rivals)c.fillText(a.name,X(a.x),Z(a.z-worldBounds(a,0,0,dimensions(a.tier).w,dimensions(a.tier).d).d/2)-9);
-  c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Hauptstraße',X(0),Z(15)+5);
-  for(const [x,name] of [[-24,'Weststraße'],[24,'Oststraße']]){c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}
+  c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Hauptstraße',X(0),Z(TOWN.mainZ)+5);
+  for(const [i,x] of CROSSINGS.entries()){const name=i?'Oststraße':'Weststraße';{c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}}
   c.textAlign='left';c.fillStyle='#345c60';c.font='bold 21px system-ui';c.fillText('N ↑',x0+12,y0+28);
   c.fillStyle='#344d4a';c.font='bold 25px system-ui';c.fillText('KONKURRENZ',745,139);
   c.font='bold 20px system-ui';c.fillStyle='#278b50';c.fillText('Dein Ansehen: '+Math.round(playerReputation())+'/100 · Strom '+(playerPowered()?'AN':'AUS'),745,105);

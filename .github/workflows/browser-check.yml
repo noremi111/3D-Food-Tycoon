@@ -6,6 +6,7 @@ on:
       - 'docs/game.js'
       - 'docs/guest-model.js'
       - 'docs/kitchen-effects.js'
+      - 'docs/hand-rig.js'
       - 'docs/city-life.js'
       - 'docs/visual-style.js'
       - 'docs/landscape.js'
@@ -26,6 +27,7 @@ jobs:
           node --input-type=module --check < docs/game.js
           node --input-type=module --check < docs/guest-model.js
           node --input-type=module --check < docs/kitchen-effects.js
+          node --input-type=module --check < docs/hand-rig.js
           node --input-type=module --check < docs/city-life.js
           node --input-type=module --check < docs/visual-style.js
           node --input-type=module --check < docs/landscape.js
@@ -44,6 +46,20 @@ jobs:
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             await page.locator('canvas').waitFor();
             await page.locator('#mainMenu').waitFor();
+            const handCheck=await page.evaluate(async()=>{
+              const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+              const {buildHand,poseHand}=await import('/hand-rig.js?v=8.5');
+              const root=new T.Group(),h=buildHand(root,1),mesh=h.rig.mesh;
+              if(!mesh.isSkinnedMesh||mesh.skeleton.bones.length!==15)throw Error('Missing hand skeleton');
+              const g=mesh.geometry,w=g.getAttribute('skinWeight');
+              for(let i=0;i<w.count;i++)if(Math.abs(w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)-1)>.0001)throw Error('Invalid hand weights');
+              const before=h.rig.fingers[0].joints[1].rotation.x;
+              for(let i=0;i<30;i++)poseHand(h,.016,'Burger',0,0,i*.016,1,'pickup');
+              root.updateMatrixWorld(true);
+              if(Math.abs(h.rig.fingers[0].joints[1].rotation.x-before)<.05)throw Error('Finger pose failed');
+              return {bones:mesh.skeleton.bones.length,triangles:g.index.count/3};
+            });
+            console.log('Hand rig validated:',handCheck);
             if(await page.locator('#hud').isVisible())throw Error('HUD visible before play');
             await page.locator('#menuControls').tap();
             await page.locator('#controlsPanel').waitFor();

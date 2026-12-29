@@ -66,8 +66,28 @@ export function generateTown(seed){
  for(let i=0;i<80;i++){const x=-98+rng()*196,z=-47+rng()*94;if(Math.abs(z-mainZ)>10&&free(x,z,3.8,3.8,.3)&&!crossings.some(c=>Math.abs(x-c)<7.8))trees.push({x,z,w:3.8,d:3.8,variant:Math.floor(rng()*4)})}
  return {seed:seed>>>0,half,roadHalf,mainZ,crossings,minZ,maxZ,sites,plots:sites.filter(s=>s.kind==='plot').sort((a,b)=>a.id.localeCompare(b.id)),starts:Object.fromEntries(sites.filter(s=>s.kind==='start').map(s=>[s.id,s])),services:Object.fromEntries(sites.filter(s=>s.kind==='service').map(s=>[s.id,s])),homes:sites.filter(s=>s.kind==='home'),generator,zones,roadBoxes,trees,streetObjects}
 }
+// All 2^32 unsigned integer seeds are valid, including zero.
+export const GAME_VERSION='0.13.1',MAX_SEED=4294967295;
+export function parseSeed(value){
+ const str=String(value??'').trim();
+ if(!/^\d{1,10}$/.test(str))return null;
+ const n=Number(str);return Number.isSafeInteger(n)&&n>=0&&n<=MAX_SEED?n:null
+}
+export function randomSeed(exclude=null){
+ let n;
+ try{n=globalThis.crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){n=Math.floor(Math.random()*4294967296)>>>0}
+ return n===exclude?(n+1)>>>0:n
+}
+export function resolveSeed(save,requested,random=randomSeed){
+ const saved=parseSeed(save?.townSeed);
+ if(saved!==null)return saved;
+ if(save?.v===1)return 12671991;
+ const chosen=parseSeed(requested);return chosen!==null?chosen:random()
+}
 function selectSeed(){
- try{const save=JSON.parse(globalThis.localStorage?.getItem('food-tycoon-browser-v1')||'null');if(Number.isInteger(save?.townSeed))return save.townSeed>>>0;if(save?.v===1)return 12671991}catch(e){}
- return Math.floor(Math.random()*4294967296)>>>0
+ let save=null,requested=null;
+ try{save=JSON.parse(globalThis.localStorage?.getItem('food-tycoon-browser-v1')||'null')}catch(e){}
+ try{requested=new URLSearchParams(globalThis.location?.search||'').get('seed')}catch(e){}
+ return resolveSeed(save,requested)
 }
 export const TOWN=generateTown(selectSeed());

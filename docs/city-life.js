@@ -1,0 +1,100 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {makeGuest,poseGuest} from './guest-model.js?v=4';
+const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,10,7),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,6);
+const materials=new Map();
+function material(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)}
+function part(p,x,y,z,w,h,d,c,geo=cube){const m=new T.Mesh(geo,material(c));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
+function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
+function sign(p,text,x,y,z,w,h,bg,fg=0xffffff){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#'+bg.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,128);ctx.fillStyle='#'+fg.toString(16).padStart(6,'0');ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64,480);
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+ const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);p.add(m);
+}
+function facade(world,x,z,kind,block){
+ const p=group(world,x,0,z);p.rotation.y=Math.PI; // all storefronts face the road from the south sidewalk
+ const h=kind==='bank'?6.1:kind==='cinema'?5.4:3.8,w=9.0,d=7.6,front=d/2;
+ const colors={bank:0xd9d3be,market:0xe9d9b3,cinema:0x9d5e51,rental:0xb3cad1};
+ const accent={bank:0x374b56,market:0x477748,cinema:0x53334d,rental:0x355f87};
+ part(p,0,h/2,0,w,h,d,colors[kind]);block(x,z,w,d);
+ part(p,0,h+.16,0,w+.3,.32,d+.3,accent[kind]);
+ part(p,0,.24,front+.05,w,.45,.17,0x93928a);
+ if(kind==='bank'){
+  part(p,0,3.8,front+.28,w,.38,.55,0xe7e1cf);
+  const pediment=part(p,0,4.52,front+.22,3.7,1.1,.55,0xe7e1cf,cone);pediment.rotation.y=Math.PI/6;
+  for(let i of [-3,-1.7,1.7,3]){part(p,i,1.92,front+.33,.25,3.05,.25,0xf1eddd,cyl);part(p,i,.42,front+.33,.75,.22,.75,0xcac9be);part(p,i,3.48,front+.33,.65,.25,.65,0xe7e1cf)}
+  for(let i of [-3,0,3])part(p,i,5.05,front+.07,1.15,.85,.10,0x52748a);
+  sign(p,'BANK',0,4.25,front+.56,2.0,.48,accent[kind]);
+ }else if(kind==='market'){
+  part(p,0,3.35,front+.2,w,.65,.30,accent[kind]);sign(p,'SUPERMARKT',0,3.34,front+.39,5.8,.61,accent[kind]);
+  for(let i=0;i<8;i++){const aw=part(p,-3.95+i*1.12,2.61,front+.62,1.12,.10,1.15,i%2?0xf9eacb:0x52855a);aw.rotation.x=.18}
+  for(let i of [-3,3]){part(p,i,.58,front+.52,1.6,.65,.8,0x927549);for(let j=0;j<4;j++)part(p,i-.6+j*.4,.94,front+.52,.16,.13,.16,j%2?0xd86445:0x8ca447,sphere)}
+ }else if(kind==='cinema'){
+  part(p,0,4.65,front+.22,w,.98,.44,accent[kind]);sign(p,'KINO',0,4.65,front+.47,4.7,.85,0x53334d,0xffd787);
+  part(p,0,3.15,front+.74,7.8,.28,1.50,0x6e3d42);
+  for(let i=0;i<11;i++)part(p,-3.65+i*.73,3.06,front+1.43,.07,.07,.07,0xffd786,sphere);
+  for(let i of [-3.1,3.1]){part(p,i,1.62,front+.12,1.16,1.67,.12,0xffdb9c);part(p,i,1.62,front+.20,.97,1.49,.08,0x456b8a);sign(p,i<0?'ABENTEUER':'FILMNACHT',i,1.22,front+.26,.91,.28,0x453850)}
+ }else{
+  part(p,0,3.37,front+.2,w,.65,.3,accent[kind]);sign(p,'AUTOVERLEIH',0,3.37,front+.39,5.7,.58,accent[kind]);
+  part(p,0,2.75,front+.55,8.6,.16,1,0x557c9c);
+  for(let i of [-2.7,2.7]){part(p,i,1.58,front+.10,2.6,1.8,.16,0x537a92);part(p,i,1.58,front+.20,.07,1.8,.06,0xe8ecdf)}
+ }
+ if(kind!=='rental'&&kind!=='cinema')for(let i of [-2.6,2.6]){part(p,i,1.65,front+.08,2,1.6,.12,0x668d9a);part(p,i,1.65,front+.15,.07,1.6,.06,0xece7d7)}
+ part(p,0,1.09,front+.09,1.4,2.08,.12,0x344c56);part(p,0,1.25,front+.17,1.1,1.5,.06,0x779ca8);part(p,.44,1.1,front+.23,.045,.30,.055,0xe6d6ad);
+}
+function treeGuard(p,x,z,block){
+ const g=group(p,x,0,z);part(g,0,.09,0,1.55,.18,1.55,0x8e9584);part(g,0,.195,0,1.39,.035,1.39,0x776a4b);
+ part(g,0,.98,0,.13,1.76,.13,0x765741,cyl);
+ part(g,0,2.14,0,.93,1.08,.90,0x60884c,sphere);part(g,-.45,1.89,.12,.65,.77,.61,0x7ba255,sphere);part(g,.45,2.06,-.12,.62,.83,.68,0x4f7c4a,sphere);
+ for(let a of [-1,1])for(let b of [-1,1])part(g,a*.70,.39,b*.70,.045,.54,.045,0x46584e);
+ for(const a of [-1,1]){part(g,a*.70,.52,0,.04,.055,1.4,0x46584e);part(g,0,.52,a*.70,1.4,.055,.04,0x46584e)}
+ block(x,z,1.5,1.5);
+}
+function bench(p,x,z,side,block){
+ const g=group(p,x,.12,z);g.rotation.y=side===1?Math.PI:0;
+ for(let i=0;i<3;i++){part(g,0,.44,-.17+i*.17,1.45,.065,.15,0xa4784c);part(g,0,.62+i*.115,-.25,1.45,.08,.07,0xa4784c)}
+ for(let s of [-1,1]){part(g,s*.57,.23,0,.085,.46,.40,0x465352);part(g,s*.57,.68,-.25,.06,.65,.06,0x465352);part(g,s*.57,.64,.0,.08,.08,.38,0x465352)}
+ block(x,z,1.6,.63);
+}
+function hydrant(p,x,z,block){const g=group(p,x,.13,z);part(g,0,.09,0,.18,.16,.18,0xa32e2c,cyl);part(g,0,.32,0,.115,.40,.115,0xcd4136,cyl);part(g,0,.56,0,.15,.13,.15,0xe45342,sphere);for(const s of [-1,1]){const v=part(g,s*.16,.34,0,.085,.19,.085,0xc43e31,cyl);v.rotation.z=Math.PI/2}part(g,0,.63,0,.06,.07,.06,0x65655b,cyl);block(x,z,.38,.38)}
+function drain(p,x,z){part(p,x,.033,z,.65,.025,.34,0x41494b);for(let i=0;i<6;i++)part(p,x-.25+i*.10,.049,z,.044,.018,.29,0x8a9693)}
+function car(p,color){
+ const g=group(p);part(g,0,.43,0,1.48,.46,3.05,color);part(g,0,.72,-.18,1.33,.46,1.55,0x344f60);part(g,0,.98,-.25,1.36,.10,1.24,color);
+ part(g,0,.51,1.07,1.37,.19,.76,color);part(g,0,.48,-1.2,1.4,.18,.58,color);
+ for(let s of [-1,1]){part(g,s*.49,.48,1.54,.32,.16,.055,0xffefb5);part(g,s*.49,.48,-1.54,.3,.16,.055,0xb93736);part(g,s*.79,.73,.32,.20,.12,.17,color)}
+ part(g,0,.32,1.54,.75,.12,.07,0x414d50);part(g,0,.32,-1.54,.52,.11,.07,0xeee7d8);
+ const wheels=[];
+ for(const a of [-1,1])for(const b of [-1,1]){const pivot=group(g,a*.75,.25,b*1.02),wheel=part(pivot,0,0,0,.26,.18,.26,0x272d2e,cyl);wheel.rotation.z=Math.PI/2;const hub=part(pivot,a*.1,0,0,.14,.035,.14,0x9fa7a7,cyl);hub.rotation.z=Math.PI/2;wheels.push(pivot)}
+ return {g,wheels}
+}
+// Batch immutable meshes by material and geometry; leave signs separate.
+function batch(p){
+ p.updateMatrixWorld(true);const buckets=new Map(),inv=p.matrixWorld.clone().invert();
+ p.traverse(o=>{if(!o.isMesh||o.material.map)return;const k=o.geometry.uuid+o.material.uuid;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)});
+ for(const list of buckets.values()){if(list.length<3)continue;const first=list[0],inst=new T.InstancedMesh(first.geometry,first.material,list.length);list.forEach((o,i)=>{inst.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));o.removeFromParent()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();p.add(inst)}
+}
+export function createCityLife(scene,world,block,house,mobile){
+ const fixed=group(world),moving=group(scene);
+ const types={1:'rental',3:'bank',5:'market',7:'cinema'};
+ for(let i=0;i<9;i++){
+  const x=(i-4)*12;
+  if(types[i])facade(fixed,x,27,types[i],block);else house(x,27,i);
+  if(i!==4)house(x,-18,i+2);
+  for(const z of [8.9,21.45]){if(z<10&&Math.abs(x+4)<14)continue;treeGuard(fixed,x+4,z,block)}
+  if(i%2===0){bench(fixed,x-2,21.35,1,block);if(Math.abs(x-2)>14)bench(fixed,x-2,8.85,-1,block)}
+  if(i%3===0){hydrant(fixed,x+1,19.25,block);if(Math.abs(x+1)>13)hydrant(fixed,x+1,10.9,block)}
+  for(const z of [11.42,18.58])drain(fixed,x+2.7,z);
+  if(i%2===0){for(const z of [10.8,19.2]){if(z<12&&Math.abs(x+2)<14)continue;part(fixed,x+2,1.6,z,.11,3.2,.11,0x4c5f58);part(fixed,x+2,3.2,z,.50,.15,.45,0xffe6ad)}}
+ }
+ // Footpath connectors stay clear of tree pits and street furniture.
+ part(fixed,0,.025,7.4,2.1,.06,4.2,0xc1beb1);
+ batch(fixed);
+ const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
+ for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=5+Math.random()*1.8;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-49+i*17,.03,dir===1?13.35:16.65);cars.push(obj)}
+ for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-46+i*(92/(mobile?6:10)),.13,i%3===0?9.9:20.3);rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}
+ function tick(dt,px,pz){
+  for(const c of cars){const p=c.g.position;p.x+=c.dir*c.speed*dt;if(p.x>59)p.x=-59;if(p.x<-59)p.x=59;c.g.visible=Math.hypot(p.x-px,p.z-pz)<65;if(c.g.visible)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
+  for(const o of people){const p=o.rig.root.position;p.x+=o.dir*o.speed*dt;if(p.x>56)p.x=-56;if(p.x<-56)p.x=56;o.time+=dt;o.rig.root.visible=Math.hypot(p.x-px,p.z-pz)<35;if(o.rig.root.visible)poseGuest(o.rig,{time:o.time,walk:1,mood:'neutral'})}
+ }
+ return {tick};
+}

@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
-import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=12';
+import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=13';
 import {mat} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1);
 const ball=new T.SphereGeometry(1,8,6);

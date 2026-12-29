@@ -68,17 +68,23 @@ export function createCivicWorld(world,block,record,tag,shops,location){
  return {root,mapMount,cratePoint,sync,socketPoint:id=>localToWorld(GENERATOR,plugs.find(r=>r.id===id).x,2.35)}
 }
 // Grid-based walking, using the same obstacle test as the player. No teleportation.
+// Binary priority queue keeps long paths affordable on phones in the larger town.
 function route(start,goal,blocked){
  const step=.5,snap=v=>Math.round(v/step),key=(x,z)=>x+','+z;
  const sx=snap(start.x),sz=snap(start.z),gx=snap(goal.x),gz=snap(goal.z),sk=key(sx,sz),gk=key(gx,gz);
- const open=[{x:sx,z:sz,g:0,f:Math.abs(gx-sx)+Math.abs(gz-sz)}],cost=new Map([[sk,0]]),parent=new Map(),cache=new Map();
+ const open=[],cost=new Map([[sk,0]]),parent=new Map(),cache=new Map();
+ const rank=(x,z,g)=>g+1.18*(Math.abs(gx-x)+Math.abs(gz-z));
+ const better=(a,b)=>a.f<b.f||(a.f===b.f&&a.g>b.g);
+ function push(p){let i=open.length;open.push(p);while(i){const j=(i-1)>>1;if(!better(open[i],open[j]))break;[open[i],open[j]]=[open[j],open[i]];i=j}}
+ function pop(){const a=open[0],last=open.pop();if(open.length){open[0]=last;let i=0;while(true){let k=i,l=i*2+1,r=l+1;if(l<open.length&&better(open[l],open[k]))k=l;if(r<open.length&&better(open[r],open[k]))k=r;if(k===i)break;[open[i],open[k]]=[open[k],open[i]];i=k}}return a}
  function free(x,z){const k=key(x,z);if(!cache.has(k))cache.set(k,!blocked(x*step,z*step));return cache.get(k)}
  if(!free(gx,gz))return null;
+ push({x:sx,z:sz,g:0,f:rank(sx,sz,0)});
  let found=false;
- for(let count=0;open.length&&count<24000;count++){
-  open.sort((a,b)=>b.f-a.f||a.g-b.g);const p=open.pop(),pk=key(p.x,p.z);if(p.g!==cost.get(pk))continue;
+ for(let count=0;open.length&&count<52000;count++){
+  const p=pop(),pk=key(p.x,p.z);if(p.g!==cost.get(pk))continue;
   if(pk===gk){found=true;break}
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,z=p.z+dz,k=key(x,z),g=p.g+1;if(!free(x,z)||!free(p.x+dx*.5,p.z+dz*.5)||g>=(cost.get(k)??Infinity))continue;cost.set(k,g);parent.set(k,p);open.push({x,z,g,f:g+Math.abs(gx-x)+Math.abs(gz-z)})}
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,z=p.z+dz,k=key(x,z),g=p.g+1;if(!free(x,z)||!free(p.x+dx*.5,p.z+dz*.5)||g>=(cost.get(k)??Infinity))continue;cost.set(k,g);parent.set(k,p);push({x,z,g,f:rank(x,z,g)})}
  }
  if(!found)return null;const out=[{x:gx*step,z:gz*step}];
  for(let k=gk;k!==sk;){const p=parent.get(k);k=key(p.x,p.z);if(k!==sk)out.push({x:p.x*step,z:p.z*step})}

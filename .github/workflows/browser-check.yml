@@ -12,6 +12,7 @@ on:
       - 'docs/landscape.js'
       - 'docs/competition.js'
       - 'docs/town-network.js'
+      - 'docs/rival-actors.js'
       - '.github/workflows/browser-check.yml'
   workflow_dispatch:
 permissions:
@@ -35,6 +36,7 @@ jobs:
           node --input-type=module --check < docs/landscape.js
           node --input-type=module --check < docs/competition.js
           node --input-type=module --check < docs/town-network.js
+          node --input-type=module --check < docs/rival-actors.js
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Launch browser and validate startup
@@ -51,16 +53,26 @@ jobs:
             await page.locator('canvas').waitFor();
             await page.locator('#mainMenu').waitFor();
             const economyCheck=await page.evaluate(async()=>{
-              const {createCompetition,RULES}=await import('/competition.js?v=9');
-              const c=createCompetition(null);let n=0,seed=123;
+              const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+              const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=9.1');
+              const {createRivalActors}=await import('/rival-actors.js?v=9.1');
+              const c=createCompetition(null),p={decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
+              let elapsed=0,seed=123,tasks=new Set(),sale=false;
               const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-              for(let i=0;i<6000;i++){
-                c.tick(.1);if(++n===47){n=0;const id=c.choose({decor:0},true,rnd),a=c.rivals.find(a=>a.id===id);if(a)c.arrive(a)}
-                for(const a of c.rivals)if(a.cash<0||a.stock>RULES.rack||a.queue.length>RULES.queue||a.eating.length>a.seats)throw Error('Rival economic limits exceeded');
+              for(let i=0;i<12000;i++){
+                c.tick(.1);elapsed+=.1;if(elapsed>=c.interval(p)){elapsed=0;const id=c.choose(p,true,rnd),a=c.rivals.find(a=>a.id===id);if(a)c.arrive(a)}
+                for(const a of c.rivals){
+                  if(a.worker.task)tasks.add(a.worker.task.kind);
+                  if(a.customers.some(g=>g.sale>0))sale=true;
+                  if(a.cash<0||a.stock>RULES.rack||a.queue.length>RULES.queue||a.eating.length>a.seats||a.reputation<0||a.reputation>100)throw Error('Rival economic limits exceeded');
+                }
+                if(i%100===0)actors.tick(.1,0,0);
               }
-              if(c.rivals.some(a=>a.served<1))throw Error('Competitor did not sell burgers');
+              if(c.rivals.some(a=>a.served<1)||tasks.size!==4||!sale)throw Error('Rival actor actions missing');
+              if(appeal({decor:0,reputation:100})<=appeal({decor:0,reputation:0}))throw Error('Reputation not influencing demand');
+              review(p,'lost');if(p.reputation!==47.5)throw Error('Review failed');
               if(JSON.stringify(createCompetition(c.snapshot()).snapshot())!==JSON.stringify(c.snapshot()))throw Error('Rival save roundtrip failed');
-              return c.snapshot();
+              return {rivals:c.snapshot(),tasks:[...tasks],sale};
             });console.log('Competitors validated:',economyCheck);
             const handCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');

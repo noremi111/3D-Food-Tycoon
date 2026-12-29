@@ -54,7 +54,7 @@ export function generateTown(seed){
  // corridor or a property frontage. Test canopy radius, not just the trunk.
  function decor(x,z,rotation){
   if(free(x,z,3.8,3.8,.25)){trees.push({x,z,w:3.8,d:3.8,rotation,variant:Math.floor(rng()*4)});return}
-  if(free(x,z,1.0,1.0,.2)&&rng()<.65)streetObjects.push({x,z,w:1,d:1,rotation,variant:Math.floor(rng()*3)})
+  if(free(x,z,2.1,2.1,.2)&&rng()<.85)streetObjects.push({x,z,w:2.1,d:2.1,rotation,variant:Math.floor(rng()*6)})
  }
  for(const s of [-1,1])for(let x=-99+rng()*4;x<99;x+=4.5+rng()*2.2){
   if(crossings.some(c=>Math.abs(x-c)<7))continue;decor(x,mainZ+s*9.15,s<0?0:Math.PI)

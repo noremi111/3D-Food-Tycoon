@@ -1,4 +1,4 @@
-import {overlapsPlot} from './land-plots.js?v=10.1';
+import {TOWN,seeded} from './town-layout.js?v=13';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 const cube=new T.BoxGeometry(1,1,1),mats=new Map();
 function material(c){if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}
@@ -10,8 +10,8 @@ function hill(p,x,z,w,d,height,color){
  for(let i=0;i<a.count;i++){const xx=a.getX(i),zz=a.getZ(i),rad=Math.hypot(xx/(w*.5),zz/(d*.5));const envelope=Math.max(0,1-rad*rad);a.setY(i,height*Math.pow(envelope,1.55)*(.75+.25*noise(xx+x,zz+z)))}
  geo.computeVertexNormals();const m=new T.Mesh(geo,material(color));m.position.set(x,-.1,z);p.add(m);
 }
-function tunnel(p,side,block){
- const root=group(p,side*54.5,0,15);root.rotation.y=-side*Math.PI/2;
+function tunnel(p,side,block,town){
+ const root=group(p,side*(town.half+1),0,town.mainZ);root.rotation.y=-side*Math.PI/2;
  // Local +Z faces the street; the arch is open and the roadway continues inside.
  function archShape(outerRadius,innerRadius,outerSpring,innerSpring){
   const shape=new T.Shape();shape.moveTo(-outerRadius,0);shape.lineTo(-outerRadius,outerSpring);
@@ -30,20 +30,28 @@ function tunnel(p,side,block){
  // Low rail only on sidewalks. Cars continue into the dark bore.
  for(const s of [-1,1]){box(root,s*4.65,.53,1.55,.09,1.0,.10,0x788681);box(root,s*5.35,.53,1.55,.09,1.0,.10,0x788681);box(root,s*5,.72,1.55,.85,.07,.07,0x788681)}
  const cn=document.createElement('canvas');cn.width=256;cn.height=128;const ctx=cn.getContext('2d');ctx.fillStyle='#374952';ctx.fillRect(0,0,256,128);ctx.fillStyle='#f6ead2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 31px system-ui';ctx.fillText('TUNNEL',128,42);ctx.font='bold 18px system-ui';ctx.fillText('KEIN FUSSWEG',128,89);const tex=new T.CanvasTexture(cn);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.4,1.05),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,7.05,.73);root.add(sign);
- block(side*53.8,15,.55,10.8);
+ block(side*(town.half+.3),town.mainZ,.55,10.8);
 }
-export function addLandscape(scene,block,record=()=>{}){
- const p=group(scene,0,0,0);
- box(p,0,-.28,0,340,.30,340,0x829e68);
- for(let i=0;i<11;i++){const x=-130+i*26;hill(p,x,-92-(i%3)*12,66,54,24+(i*7%16),[0x718f83,0x829b83,0x8ba18e][i%3]);hill(p,x,99+(i%4)*8,66,58,27+(i*11%21),[0x80978e,0x739085,0x91a393][i%3])}
- for(let i=0;i<6;i++)for(const s of [-1,1])hill(p,s*(95+i%2*20),-65+i*27,62,56,24+(i*5%17),0x799478);
- for(const s of [-1,1]){hill(p,s*68,5,30,18,16,0x789565);hill(p,s*68,25,30,18,17,0x789565);hill(p,s*83,15,28,33,18,0x789565);tunnel(p,s,block)}
- // Distant city blocks, with varied roofs and strips of windows, outside playable area.
+export function addLandscape(scene,block,record=()=>{},town=TOWN){
+ const p=group(scene,0,0,0),rng=seeded(town.seed^0x7f4a7c15);
+ box(p,0,-.28,0,440,.30,360,0x829e68);
+ for(let i=0;i<13;i++){
+  const x=-166+i*28;
+  hill(p,x,-94-rng()*15,70,54,24+rng()*18,[0x718f83,0x829b83,0x8ba18e][i%3]);
+  hill(p,x,99+rng()*14,70,58,27+rng()*20,[0x80978e,0x739085,0x91a393][i%3]);
+ }
+ for(const s of [-1,1]){
+  for(let i=0;i<6;i++)hill(p,s*(town.half+40+i%2*20),-65+i*27,62,56,24+rng()*15,0x799478);
+  hill(p,s*(town.half+16),town.mainZ-10,30,18,16,0x789565);hill(p,s*(town.half+16),town.mainZ+10,30,18,17,0x789565);
+  hill(p,s*(town.half+30),town.mainZ,28,33,18,0x789565);tunnel(p,s,block,town);
+ }
+ // Background skyline is also generated from the seed, beyond the playable area.
  const palette=[0xc9c0ad,0xb7c2b9,0xc3b3a5,0xaebbc1,0xd4c4a8];
- for(const z of [-51,49,66])for(let i=0;i<13;i++){
- const x=(i-6)*10.2+(z===66?4:0),h=5+(i*13+Math.abs(z))%10,w=6+(i%3);
- if(overlapsPlot(x,z,w,7))continue;if(Math.abs(x)<53&&Math.abs(z)<58){block(x,z,w,7);record(x,z,w,7,'Stadtgebäude')}box(p,x,h/2,z,w,h,7,palette[(i+Math.abs(z))%5]);box(p,x,h+.13,z,w+.25,.26,7.25,0x7d8580);
- for(let floor=1;floor<h-1;floor+=2.1)for(const side of [-1,1])box(p,x,floor,z+side*3.53,w*.76,.65,.065,0x718b90);
+ for(const row of [-66,66,79])for(let x=-town.half-8;x<town.half+15;){
+  const w=6+rng()*3,h=5+rng()*10,z=row+(rng()-.5)*3;
+  box(p,x,h/2,z,w,h,7,palette[Math.floor(rng()*palette.length)]);box(p,x,h+.13,z,w+.25,.26,7.25,0x7d8580);
+  for(let floor=1;floor<h-1;floor+=2.1)for(const side of [-1,1])box(p,x,floor,z+side*3.53,w*.76,.65,.065,0x718b90);
+  x+=w+2+rng()*2;
  }
  p.updateMatrixWorld(true);
  const buckets=new Map(),inv=p.matrixWorld.clone().invert();

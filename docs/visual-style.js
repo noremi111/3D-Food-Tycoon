@@ -33,8 +33,8 @@ function windowFrame(p,x,y,z,w,h,accent=PAL.teal,shutters=false){
 }
 const roofShape=new T.Shape();roofShape.moveTo(-.5,0);roofShape.lineTo(.5,0);roofShape.lineTo(0,1);roofShape.closePath();
 const gable=new T.ExtrudeGeometry(roofShape,{depth:1,bevelEnabled:false});gable.translate(0,0,-.5);
-export function createHouse(world,x,z,i,block){
- const p=group(world,x,0,z);p.rotation.y=z>0?Math.PI:0;
+export function createHouse(world,x,z,i,block,rotation=null){
+ const p=group(world,x,0,z);p.rotation.y=rotation??(z>0?Math.PI:0);
  const w=7.6,d=7.5,h=4.5+(i%3)*1.25,front=d/2;
  const colors=[0xe8c5a1,0xf0deb1,0xb6cbb3,0xd18c73,0xcfc6b7],accents=[0x648f8a,0x9b6552,0x527b86,0x708d57,0x63778c],roof=[0xa7604b,0x6a7478,0x886354][i%3],accent=accents[i%5];
  part(p,0,h/2,0,w,h,d,colors[i%5]);block(x,z,w,d);
@@ -66,12 +66,13 @@ export function makeTreeCrown(p,variant,scale){
  const shapes=[[[0,2.18,0,.86,1.02,.82],[-.43,1.89,.1,.59,.65,.58],[.45,2.03,-.11,.58,.72,.56]],[[0,2.36,0,.66,1.27,.65],[-.30,1.96,.14,.51,.73,.50],[.29,2.18,-.12,.52,.86,.48]],[[0,2.13,0,1.02,.79,.90],[-.64,1.93,.12,.59,.58,.62],[.63,2.00,-.05,.60,.63,.58],[0,2.49,.18,.64,.65,.58]],[[0,2.21,0,.80,.98,.79],[-.39,2.48,-.10,.55,.69,.52],[.42,1.97,.18,.61,.62,.62],[.16,2.65,.05,.43,.48,.42]]][variant%4];
  shapes.forEach((v,i)=>orb(t,...v,greens[i%3]));return t
 }
-export function paveStreet(world){
+export function paveStreet(world,crossings=[]){
+ const skip=x=>crossings.some(c=>Math.abs(x-c)<4);
  // Instanced slabs: two paving strips and two segmented curbs, one draw call each.
  const m=new T.MeshLambertMaterial({color:0xffffff}),count=120*2*3,tiles=new T.InstancedMesh(cube,m,count),obj=new T.Object3D();let n=0;
- for(const z of [9.7,20.3])for(let row=0;row<3;row++)for(let i=0;i<120;i++){obj.position.set(-59.5+i,.137,z-1+row);obj.scale.set(.975,.035,.975);obj.updateMatrix();tiles.setMatrixAt(n,obj.matrix);tiles.setColorAt(n++,new T.Color([0xd7d0c0,0xded7c7,0xcfc7b8,0xd4cbbc][(i*7+row*3)%4]))}
- tiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true;tiles.computeBoundingSphere();world.add(tiles);
- const curb=new T.InstancedMesh(cube,mat(0xbcb4a6),240);n=0;for(const z of [11.27,18.73])for(let i=0;i<120;i++){obj.position.set(-59.5+i,.075,z);obj.scale.set(.985,.15,.24);obj.updateMatrix();curb.setMatrixAt(n++,obj.matrix)}curb.instanceMatrix.needsUpdate=true;curb.computeBoundingSphere();world.add(curb)
+ for(const z of [9.7,20.3])for(let row=0;row<3;row++)for(let i=0;i<120;i++){if(skip(-59.5+i))continue;obj.position.set(-59.5+i,.137,z-1+row);obj.scale.set(.975,.035,.975);obj.updateMatrix();tiles.setMatrixAt(n,obj.matrix);tiles.setColorAt(n++,new T.Color([0xd7d0c0,0xded7c7,0xcfc7b8,0xd4cbbc][(i*7+row*3)%4]))}
+ tiles.count=n;tiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true;tiles.computeBoundingSphere();world.add(tiles);
+ const curb=new T.InstancedMesh(cube,mat(0xbcb4a6),240);n=0;for(const z of [11.27,18.73])for(let i=0;i<120;i++){if(skip(-59.5+i))continue;obj.position.set(-59.5+i,.075,z);obj.scale.set(.985,.15,.24);obj.updateMatrix();curb.setMatrixAt(n++,obj.matrix)}curb.count=n;curb.instanceMatrix.needsUpdate=true;curb.computeBoundingSphere();world.add(curb)
 }
 export function addStreetDetails(p,x,z,variant,block){
  const g=group(p,x,.15,z);

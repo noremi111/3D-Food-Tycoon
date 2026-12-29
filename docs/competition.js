@@ -1,12 +1,13 @@
-import {STAND,PLOTS,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,sidewalkPoint} from './land-plots.js?v=10.1';
+import {TOWN} from './town-layout.js?v=13';
+import {STAND,PLOTS,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,sidewalkPoint} from './land-plots.js?v=13';
 import {INGREDIENT_PRICE,restoreIngredients,takeIngredients,maxPurchase} from './supplies.js?v=12';
 // Shared economic rules and deterministic local-coordinate rival activity.
 export const RULES=Object.freeze({startCash:200,burger:35,ingredients:INGREDIENT_PRICE,cookSeconds:5,eatSeconds:12,patience:100,queue:4,guests:12,rack:3,table:40,chair:20,plant:30,maxTier:4,startReputation:50});
 export const arrivalSeconds=decor=>Math.max(3,14-decor*1.6);
 export const expandCost=tier=>tier*200;
 export const dimensions=tier=>tier===0?{w:STAND.w,d:STAND.d}:({w:10+(tier-1)*4,d:10+(tier-1)*3});
-export const RIVALS=Object.freeze([{id:'dock',name:'Burger Dock',owner:'Mika',x:-38,z:-5,rotation:Math.PI/2,color:0x397d81},{id:'express',name:'Red Bun Express',owner:'Alex',x:38,z:-5,rotation:-Math.PI/2,color:0xb95c42}]);
-export const CROSSINGS=[-24,24];
+export const RIVALS=Object.freeze([{...TOWN.starts.dock,id:'dock',name:'Burger Dock',owner:'Mika',color:0x397d81},{...TOWN.starts.express,id:'express',name:'Red Bun Express',owner:'Alex',color:0xb95c42}]);
+export const CROSSINGS=TOWN.crossings;
 export const reputation=v=>Math.max(0,Math.min(100,Number.isFinite(v)?v:RULES.startReputation));
 export function review(shop,kind,wait=0){const delta=kind==='lost'?-2.5:Math.max(-1.5,1.1-wait*.026);shop.reputation=reputation(reputation(shop.reputation)+delta);return delta}
 export const appeal=shop=>(.30+1.4*reputation(shop.reputation)/100)/arrivalSeconds(shop.decor||0);
@@ -28,7 +29,7 @@ export function createCompetition(saved,land=createLand(null)){
  const total=a=>a.customers.filter(g=>g.stage!=='leave').length;
  function canEnter(a){return a.powered!==false&&!a.excursion&&!a.relocating&&(a.ingredients>0||a.stock>0||a.cook>0)&&a.queue.length<RULES.queue&&total(a)<RULES.guests}
  function arrive(a){if(!canEnter(a))return false;
- const d=dimensions(a.tier).d,g={id:++a.serial,x:0,z:a.tier>0&&land.owned(a.id)?sidewalkPoint(land.owned(a.id)):Math.max(d/2+1.25,9.3),angle:Math.PI,stage:'queue',ordered:false,patience:RULES.patience,wait:0,paid:false,walk:true,entered:false,seat:-1,time:0,sale:0,route:[],mood:'neutral'};
+ const d=dimensions(a.tier).d,g={id:++a.serial,x:0,z:a.tier>0&&land.owned(a.id)?sidewalkPoint(land.owned(a.id)):sidewalkPoint(TOWN.starts[a.id]),angle:Math.PI,stage:'queue',ordered:false,patience:RULES.patience,wait:0,paid:false,walk:true,entered:false,seat:-1,time:0,sale:0,route:[],mood:'neutral'};
  a.customers.push(g);a.queue.push(g);a.arrivals++;return true}
  const queueSlot=i=>point(0,-.18+i*.95);
  function updateCounts(a){a.waiting=a.customers.filter(g=>g.stage==='waiting'||g.stage==='walkWait').length;a.eating=a.customers.filter(g=>g.stage==='eat'||g.stage==='sit'||g.stage==='walkSeat'||g.stage==='stand').map(g=>g.timer||0)}
@@ -38,7 +39,7 @@ export function createCompetition(saved,land=createLand(null)){
  }
  function standSpot(a,g){return standEatingSpots().find(p=>!a.customers.some(o=>o!==g&&o.waitSpot&&dist(o.waitSpot,p)<.65))||null}
  function waitSpot(a,g){const {w,d}=dimensions(a.tier),spots=[];for(let z=.8;z<d/2-.55;z+=1.15)for(const x of [-w/2+.7,w/2-.7,-1.25,1.25]){const p=point(x,z);if(a.customers.some(o=>o!==g&&((o.waitSpot&&dist(o.waitSpot,p)<1.02)||dist(o,p)<.65)))continue;if(Array.from({length:a.tables},(_,i)=>tablePosition(i)).some(t=>dist(t,p)<.88))continue;if(Array.from({length:a.seats},(_,i)=>seatPosition(i)).some(t=>dist(t,p)<.68))continue;spots.push(p)}spots.sort((x,y)=>dist(g,x)-dist(g,y));return spots[0]||null}
- function leave(a,g){g.stage='leave';g.seat=-1;g.waitSpot=null;g.route=[point(0,Math.max(.5,g.z)),point(0,a.tier>0&&land.owned(a.id)?sidewalkPoint(land.owned(a.id)):Math.max(dimensions(a.tier).d/2+1.5,9.3))];g.timer=0}
+ function leave(a,g){g.stage='leave';g.seat=-1;g.waitSpot=null;g.route=[point(0,Math.max(.5,g.z)),point(0,a.tier>0&&land.owned(a.id)?sidewalkPoint(land.owned(a.id)):sidewalkPoint(TOWN.starts[a.id]))];g.timer=0}
  function updateGuests(a,dt){
   const front=dimensions(a.tier).d/2;
   for(const g of a.customers){g.time+=dt;g.sale=Math.max(0,g.sale-dt);

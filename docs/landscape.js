@@ -28,6 +28,7 @@ function tunnel(p,side,block){
  for(let i=0;i<4;i++){const l=box(root,0,5.9,-1.7-i*2.35,.8,.08,.28,0xffe6a3);l.material=new T.MeshBasicMaterial({color:0xffe6a3})}
  // Low rail only on sidewalks. Cars continue into the dark bore.
  for(const s of [-1,1]){box(root,s*4.65,.53,1.55,.09,1.0,.10,0x788681);box(root,s*5.35,.53,1.55,.09,1.0,.10,0x788681);box(root,s*5,.72,1.55,.85,.07,.07,0x788681)}
+ const cn=document.createElement('canvas');cn.width=256;cn.height=128;const ctx=cn.getContext('2d');ctx.fillStyle='#374952';ctx.fillRect(0,0,256,128);ctx.fillStyle='#f6ead2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 31px system-ui';ctx.fillText('TUNNEL',128,42);ctx.font='bold 18px system-ui';ctx.fillText('KEIN FUSSWEG',128,89);const tex=new T.CanvasTexture(cn);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.4,1.05),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,7.05,.73);root.add(sign);
  block(side*53.8,15,.55,10.8);
 }
 export function addLandscape(scene,block){
@@ -43,4 +44,9 @@ export function addLandscape(scene,block){
  if(Math.abs(x)<53&&Math.abs(z)<58)block(x,z,w,7);box(p,x,h/2,z,w,h,7,palette[(i+Math.abs(z))%5]);box(p,x,h+.13,z,w+.25,.26,7.25,0x7d8580);
  for(let floor=1;floor<h-1;floor+=2.1)for(const side of [-1,1])box(p,x,floor,z+side*3.53,w*.76,.65,.065,0x718b90);
  }
+ p.updateMatrixWorld(true);
+ const buckets=new Map(),inv=p.matrixWorld.clone().invert();
+ p.traverse(o=>{if(o.isMesh&&o.geometry===cube&&!o.material.map){const k=o.material.uuid;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)}});
+ for(const list of buckets.values()){if(list.length<3)continue;const inst=new T.InstancedMesh(cube,list[0].material,list.length);list.forEach((o,i)=>{inst.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));o.removeFromParent()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();p.add(inst)}
+
 }

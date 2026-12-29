@@ -56,7 +56,7 @@ export function makeGuest(index){
  return {root,body,waist,torso,head,eyes,brows,smile,mouth,cheeks,arms,legs,phase:index*1.71};
 }
 const lerp=T.MathUtils.lerp;
-export function poseGuest(r,{time,walk=0,sit=0,eat=0,mood='neutral',bite=0}){
+export function poseGuest(r,{time,walk=0,sit=0,eat=0,mood='neutral',bite=0,carry=0}){
  const cycle=time*8+r.phase, swing=Math.sin(cycle)*.58*walk;
  r.waist.position.y=lerp(.91,.55,sit)+Math.abs(Math.sin(cycle))*.035*walk;
  r.torso.rotation.x=.07*walk-.10*sit;
@@ -67,9 +67,9 @@ export function poseGuest(r,{time,walk=0,sit=0,eat=0,mood='neutral',bite=0}){
   const sign=i===0?1:-1,l=r.legs[i],a=r.arms[i];
   l.thigh.rotation.x=lerp(sign*swing,-Math.PI/2,sit);
   l.shin.rotation.x=lerp(Math.max(0,-sign*swing)*.8,Math.PI/2,sit);
-  a.upper.rotation.x=lerp(-sign*swing,-.44,sit)-eat*bite*(i===0?.85:.30);
+  a.upper.rotation.x=lerp(-sign*swing,-.44,sit)-eat*bite*(i===0?.85:.30);if(i===0&&carry)a.upper.rotation.x=lerp(a.upper.rotation.x,-.42,carry);
   a.upper.rotation.z=a.s*.10;
-  a.fore.rotation.x=-.10-.45*sit-eat*bite*(i===0?1.40:.55);
+  a.fore.rotation.x=-.10-.45*sit-eat*bite*(i===0?1.40:.55);if(i===0&&carry)a.fore.rotation.x=lerp(a.fore.rotation.x,-1.10,carry);
  }
  const blink=(time+r.phase)%4.7;const openness=blink<.13?.12:1;
  for(const e of r.eyes)e.scale.y=openness;

@@ -1,28 +1,100 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {makeBurger} from './guest-model.js?v=4';
+import {makeBurger} from './guest-model.js?v=8.3';
 const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,12,8),cyl=new T.CylinderGeometry(1,1,1,14);
 const materials=new Map();
 function material(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)}
 function part(p,x,y,z,w,h,d,c,geo=cube){const m=new T.Mesh(geo,material(c));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
 function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
+// Hand and forearm meshes share a small number of ring geometries.
+// Local -Z points toward the fingertips; +Y is the back of the hand.
+const handMeshes=new Map(),handSkin=0xe6b28b,nailColor=0xeec4aa;
+function ringMesh(key,rings,sides=8){
+ if(handMeshes.has(key))return handMeshes.get(key);
+ const vertices=[],indices=[];
+ for(const [z,rx,ry,cx=0,cy=0] of rings)for(let i=0;i<sides;i++){
+  const a=i*Math.PI*2/sides;vertices.push(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,z);
+ }
+ for(let r=0;r<rings.length-1;r++)for(let i=0;i<sides;i++){
+  const a=r*sides+i,b=r*sides+(i+1)%sides,c=a+sides,d=b+sides;
+  // Rings progress toward -Z, so wind each strip outward.
+  indices.push(a,c,b,b,c,d);
+ }
+ for(let i=1;i<sides-1;i++){indices.push(0,i,i+1);const n=(rings.length-1)*sides;indices.push(n,n+i+1,n+i)}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();handMeshes.set(key,geo);return geo;
+}
+function shaped(p,key,rings,color,sides=8){const mesh=new T.Mesh(ringMesh(key,rings,sides),material(color));p.add(mesh);return mesh}
+function digit(p,index,sign,length,width,thumb=false){
+ const base=group(p);
+ const lengths=thumb?[length*.52,length*.48]:[length*.44,length*.32,length*.24];
+ const joints=[];let parent=base;
+ for(let j=0;j<lengths.length;j++){
+  const len=lengths[j],r=width*(1-j*.15);
+  const pivot=group(parent,0,0,j? -lengths[j-1]:0);
+  // Overlapping beveled segments maintain a continuous silhouette at bends.
+  shaped(pivot,'digit-'+index+'-'+j,[[.006,r*.83,r*.78],[0,r,r*.86],[-len*.64,r*.91,r*.80],[-len+.002,r*.75,r*.68],[-len-.003,r*.48,r*.46]],handSkin,8);
+  if(j===lengths.length-1){
+   const nail=part(pivot,0,r*.69,-len*.59,r*.59,.0017,len*.30,nailColor,ball);
+   nail.rotation.x=.05;
+  }
+  joints.push(pivot);parent=pivot;
+ }
+ return {base,joints,thumb,sign};
+}
+function buildHand(parent,sign){
+ const arm=group(parent,sign*.40,-.40,-.67);
+ // Tapered fabric sleeve, folded cuff and exposed wrist.
+ shaped(arm,'sleeve',[[.36,.108,.096],[.25,.100,.087],[.12,.084,.075],[.065,.070,.062]],0x516f75,10);
+ shaped(arm,'cuff',[[.087,.076,.068],[.073,.078,.069],[.044,.070,.062],[.036,.068,.060]],0x38575e,10);
+ shaped(arm,'forearm',[[.058,.061,.053],[.006,.052,.045],[-.045,.038,.033],[-.079,.034,.027]],handSkin,10);
+ const wrist=group(arm,0,.0,-.076);
+ // A flattened palm with narrower wrist and knuckles, rather than a sphere.
+ shaped(wrist,'palm',[[.021,.030,.023],[.0,.037,.026],[-.033,.048,.027],[-.078,.049,.023],[-.102,.044,.020],[-.111,.036,.014]],handSkin,10);
+ // A soft thumb pad is part of the silhouette on the inner edge.
+ const pad=part(wrist,-sign*.030,-.014,-.040,.028,.021,.044,handSkin,ball);pad.rotation.y=-sign*.24;
+ const fingers=[],lengths=[.085,.096,.089,.068],widths=[.0115,.0118,.011,.0095];
+ for(let i=0;i<4;i++){
+  const d=digit(wrist,i,sign,lengths[i],widths[i]);
+  d.base.position.set(sign*(-.034+i*.022),-.001,-.102+(i===3?.010:i===0?.004:0));fingers.push(d);
+ }
+ const thumb=digit(wrist,4,sign,.067,.015,true);thumb.base.position.set(-sign*.040,-.009,-.038);fingers.push(thumb);
+ return {arm,wrist,sign,fingers,grip:0,roll:0,reachBlend:0};
+}
+function poseHand(hand,dt,holding,interaction,movement,clock,i){
+ const {sign,arm,wrist}=hand,blend=1-Math.exp(-dt*15);
+ hand.grip=T.MathUtils.lerp(hand.grip,holding?1:interaction,blend);
+ // Palm faces upward to support food; empty hands retain a relaxed pronation.
+ hand.roll=T.MathUtils.lerp(hand.roll,holding?sign*2.88:sign*.18,blend);
+ const grip=hand.grip,step=Math.sin(clock*9+i*Math.PI)*movement;
+ arm.position.set(sign*(holding?.285:.40),-.40+(holding?.065:0)+step*.012+interaction*.105,-.67-interaction*.21);
+ arm.rotation.x=(holding?-.075:-.035)+step*.027;
+ arm.rotation.z=sign*(holding?.10:.17);
+ wrist.rotation.set(holding?.06:-.075,sign*(holding?-.075:.08),hand.roll,'XYZ');
+ for(let n=0;n<hand.fingers.length;n++){
+  const d=hand.fingers[n];
+  if(d.thumb){
+   d.base.rotation.y=-sign*(.72-.26*grip);
+   d.base.rotation.z=sign*.09;
+   d.joints[0].rotation.x=-.19-.26*grip;
+   d.joints[1].rotation.x=-.18-.34*grip;
+  }else{
+   d.base.rotation.y=sign*(n-1.5)*(.062-.038*grip);
+   const curl=holding?(.23+.09*n):(.13+.09*n)+interaction*.57;
+   d.joints[0].rotation.x=-curl;
+   d.joints[1].rotation.x=-curl*.85;
+   d.joints[2].rotation.x=-curl*.62;
+  }
+ }
+}
 export function createKitchenEffects(scene){
  let root=null,door,patty,finished,steam=[],timerSprite,timerCanvas,timerTexture,timerKey='',doorTime=0,clock=0,reach=0,action='';
  const viewScene=new T.Scene(),viewCamera=new T.PerspectiveCamera(67,1,.025,10);
  viewScene.add(new T.HemisphereLight(0xfff1de,0x829c83,2.1));const light=new T.DirectionalLight(0xfff1d4,2);light.position.set(-1,3,2);viewScene.add(light);
- const hands=group(viewScene),skin=0xe6b088,sleeve=0x516f75,arms=[];
- for(const sign of [-1,1]){
-  const arm=group(hands,sign*.40,-.40,-.67);arm.rotation.z=sign*.15;
-  const wrist=group(arm,0,.03,-.08);
-  part(arm,0,-.045,.22,.102,.105,.34,sleeve,ball);
-  part(wrist,0,0,.105,.077,.072,.16,skin,ball);
-  part(wrist,0,.015,-.03,.078,.051,.098,skin,ball);
-  for(let i=0;i<4;i++){const finger=part(wrist,(i-1.5)*.032,.006,-.104,.020,.023,.052,skin,ball);finger.rotation.x=-.22}
-  const thumb=part(wrist,-sign*.083,.006,-.014,.028,.032,.066,skin,ball);thumb.rotation.y=sign*.55;
-  arms.push({arm,wrist,sign});
- }
- const food=makeBurger(arms[1].wrist);food.plate.children[0].visible=false;food.plate.position.set(-.04,.061,-.065);food.plate.scale.setScalar(1.05);food.plate.visible=false;
- const ingredients=group(arms[1].wrist,-.04,.04,-.07);
- part(ingredients,0,0,0,.20,.045,.18,0xe8c999);part(ingredients,-.04,.042,0,.069,.023,.069,0xa84c42,cyl);part(ingredients,.055,.04,0,.052,.025,.052,0x7db048,ball);ingredients.visible=false;
+ const hands=group(viewScene),arms=[buildHand(hands,-1),buildHand(hands,1)];
+ // Keep held food attached to the palm but upright relative to the view camera.
+ const food=makeBurger(arms[1].wrist);food.plate.children[0].visible=false;food.plate.position.set(0,-.038,-.078);food.plate.scale.setScalar(.97);food.plate.visible=false;
+ const ingredients=group(arms[1].wrist,0,-.038,-.078);
+ part(ingredients,0,.015,0,.16,.03,.13,0xe8c999);part(ingredients,-.035,.037,0,.057,.017,.057,0xa84c42,cyl);part(ingredients,.043,.039,0,.041,.019,.041,0x7db048,ball);ingredients.visible=false;
+ const heldQuat=new T.Quaternion(),inverseQuat=new T.Quaternion();
  function attach(shell,layout={fridge:{x:-3.3,z:-3.35},grill:{x:-1.3,z:-3.35}}){
   if(root){root.traverse(o=>{if(o.isSprite){o.material.map.dispose();o.material.dispose()}else if(o.userData.ownedMaterial)o.material.dispose()});root.removeFromParent()}
   root=group(shell);steam=[];timerKey='';
@@ -61,9 +133,14 @@ export function createKitchenEffects(scene){
    if(timerSprite.visible&&key!==timerKey){timerKey=key;const ctx=timerCanvas.getContext('2d');ctx.clearRect(0,0,256,96);ctx.fillStyle=state.ready?'#317d46':'#182c2c';ctx.beginPath();ctx.roundRect(3,5,250,86,22);ctx.fill();ctx.strokeStyle='#fff9e6';ctx.lineWidth=5;ctx.beginPath();ctx.arc(44,48,21,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(44,33);ctx.lineTo(44,48);ctx.lineTo(55,53);ctx.stroke();ctx.fillStyle='#fff9e6';ctx.font='bold 34px system-ui';ctx.textBaseline='middle';ctx.fillText(state.ready?'Fertig':key+' s',82,49);timerTexture.needsUpdate=true}
   }
   food.plate.visible=state.held==='Burger';ingredients.visible=state.held==='Zutaten';
-  for(let i=0;i<arms.length;i++){const a=arms[i],s=a.sign,holding=i===1&&!!state.held,anim=i===1&&reach>0?Math.sin(Math.PI*(1-reach/.55)):0;
-   a.arm.position.set(s*(holding?.31:.40),-.40+(holding?.065:0)+Math.sin(clock*9+i*Math.PI)*.014*movement+anim*.13,-.67-anim*.22);a.arm.rotation.x=holding?-.10:-.03+Math.sin(clock*9+i*Math.PI)*.035*movement;a.arm.rotation.z=s*.15;
+  for(let i=0;i<arms.length;i++){
+   const holding=i===1&&!!state.held;
+   const anim=i===1&&reach>0?Math.sin(Math.PI*(1-reach/.55)):0;
+   poseHand(arms[i],dt,holding,anim,movement,clock,i);
   }
+  hands.updateMatrixWorld(true);
+  arms[1].wrist.getWorldQuaternion(heldQuat);inverseQuat.copy(heldQuat).invert();
+  food.plate.quaternion.copy(inverseQuat);ingredients.quaternion.copy(inverseQuat);
  }
  function render(renderer,camera){viewCamera.aspect=camera.aspect;viewCamera.fov=camera.fov;viewCamera.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();renderer.render(viewScene,viewCamera);renderer.autoClear=true}
  return {attach,trigger,tick,render};

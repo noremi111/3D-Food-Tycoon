@@ -1,8 +1,8 @@
-import {worldBounds,localToWorld} from './land-plots.js?v=13';
-import {TOWN} from './town-layout.js?v=13';
+import {worldBounds,localToWorld} from './land-plots.js?v=13.1';
+import {TOWN,seeded} from './town-layout.js?v=13.1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest} from './guest-model.js?v=4';
-import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=13';
+import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=13.1';
 const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,6);
 const materials=new Map();
 function material(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)}
@@ -109,7 +109,7 @@ function batch(p){
  for(const list of buckets.values()){if(list.length<3)continue;const first=list[0],inst=new T.InstancedMesh(first.geometry,first.material,list.length);list.forEach((o,i)=>{inst.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));o.removeFromParent()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();p.add(inst)}
 }
 export function createCityLife(scene,world,block,house,mobile,crossings=[],record=()=>{},town=TOWN){
- const fixed=group(world),moving=group(scene),m=town.mainZ,half=town.roadHalf;
+ const fixed=group(world),moving=group(scene),m=town.mainZ,half=town.roadHalf,rng=seeded(town.seed^0x26aab95e);
  // All services use the generated main-road frontage. The supermarket keeps
  // its working interior and checkout; the other facades remain as before.
  for(const kind of ['rental','bank','cinema']){
@@ -132,7 +132,7 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  const market=openMarket(world,block,record,town.services.market);
  const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
  for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-half+7+i*(2*half-14)/(mobile?4:6),.03,m+(dir===1?-1.65:1.65));cars.push(obj)}
- for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-town.half+2+i*(2*town.half-4)/(mobile?6:10),.13,m+(i%3===0?-5.3:5.3));rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}
+ for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(rng()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+rng()*.15);rig.root.position.set(-town.half+2+i*(2*town.half-4)/(mobile?6:10),.13,m+(i%3===0?-5.3:5.3));rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+rng()*.62,time:rng()*7})}
  const sideCars=[];
  for(let i=0;i<crossings.length;i++){const c=car(moving,colors[(i+2)%colors.length]);c.x=crossings[i];c.z=town.minZ+4+i*13;c.dir=1;c.speed=4.2;c.pause=0;c.stopped=false;sideCars.push(c)}
  function tick(dt,px,pz){

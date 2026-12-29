@@ -1,6 +1,7 @@
 import {STAND,PLOTS,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,sidewalkPoint} from './land-plots.js?v=10.1';
+import {INGREDIENT_PRICE,restoreIngredients,takeIngredients,maxPurchase} from './supplies.js?v=12';
 // Shared economic rules and deterministic local-coordinate rival activity.
-export const RULES=Object.freeze({startCash:200,burger:35,ingredients:5,cookSeconds:5,eatSeconds:12,patience:100,queue:4,guests:12,rack:3,table:40,chair:20,plant:30,maxTier:4,startReputation:50});
+export const RULES=Object.freeze({startCash:200,burger:35,ingredients:INGREDIENT_PRICE,cookSeconds:5,eatSeconds:12,patience:100,queue:4,guests:12,rack:3,table:40,chair:20,plant:30,maxTier:4,startReputation:50});
 export const arrivalSeconds=decor=>Math.max(3,14-decor*1.6);
 export const expandCost=tier=>tier*200;
 export const dimensions=tier=>tier===0?{w:STAND.w,d:STAND.d}:({w:10+(tier-1)*4,d:10+(tier-1)*3});
@@ -15,17 +16,17 @@ export const plantPosition=(i,tier)=>({x:(i%2?1:-1)*(dimensions(tier).w/2-.55),z
 export const grillPosition=tier=>tier===0?STAND.grill:({x:-2.25,z:-dimensions(tier).d/2+.70});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const point=(x,z)=>({x,z});
-function initial(def){return {...def,cash:RULES.startCash,tier:0,plotId:null,relocating:false,served:0,tables:0,seats:0,decor:0,stock:0,cook:0,queue:[],waiting:0,eating:[],lost:0,arrivals:0,reputation:RULES.startReputation,customers:[],serial:0,worker:{x:0,z:-2.25,angle:0,walk:false,task:null,phase:'idle',time:0},decision:0}}
+function initial(def){return {...def,cash:RULES.startCash,tier:0,plotId:null,relocating:false,served:0,tables:0,seats:0,decor:0,ingredients:0,stock:0,cook:0,queue:[],waiting:0,eating:[],lost:0,arrivals:0,reputation:RULES.startReputation,customers:[],serial:0,worker:{x:0,z:-2.25,angle:0,walk:false,task:null,phase:'idle',time:0},decision:0}}
 const integer=(n,max=1e9)=>Math.max(0,Math.min(max,Math.floor(Number(n)||0)));
 function move(o,target,dt,speed){const dx=target.x-o.x,dz=target.z-o.z,l=Math.hypot(dx,dz);if(l<.045){o.x=target.x;o.z=target.z;o.walk=false;return true}o.angle=Math.atan2(dx,dz);const d=Math.min(l,dt*speed);o.x+=dx/l*d;o.z+=dz/l*d;o.walk=true;return false}
 function follow(o,dt,speed){if(!o.route?.length){o.walk=false;return true}if(move(o,o.route[0],dt,speed))o.route.shift();return !o.route.length}
 export function createCompetition(saved,land=createLand(null)){
  const rivals=RIVALS.map(def=>{const a=initial(def),old=Array.isArray(saved)?saved.find(o=>o.id===def.id):null;
- if(old){for(const k of ['cash','served','tables','seats','decor','lost','arrivals'])a[k]=integer(old[k]);a.tier=integer(old.tier,RULES.maxTier);a.stock=integer(old.stock,RULES.rack);a.cook=Math.max(0,Math.min(RULES.cookSeconds,Number(old.cook)||0));a.reputation=reputation(old.reputation);const p=land.owned(a.id);if(p){a.plotId=p.id;if(a.tier>0){a.x=p.x;a.z=p.z;a.rotation=p.rotation}}}
+ if(old){for(const k of ['cash','served','tables','seats','decor','lost','arrivals'])a[k]=integer(old[k]);a.tier=integer(old.tier,RULES.maxTier);a.ingredients=restoreIngredients(old.ingredients,a.tier);a.stock=integer(old.stock,RULES.rack);a.cook=Math.max(0,Math.min(RULES.cookSeconds,Number(old.cook)||0));a.reputation=reputation(old.reputation);const p=land.owned(a.id);if(p){a.plotId=p.id;if(a.tier>0){a.x=p.x;a.z=p.z;a.rotation=p.rotation}}}
  return a});
  const capacity=a=>Math.min(a.seats,a.tables*2);
  const total=a=>a.customers.filter(g=>g.stage!=='leave').length;
- function canEnter(a){return a.powered!==false&&!a.excursion&&!a.relocating&&a.queue.length<RULES.queue&&total(a)<RULES.guests}
+ function canEnter(a){return a.powered!==false&&!a.excursion&&!a.relocating&&(a.ingredients>0||a.stock>0||a.cook>0)&&a.queue.length<RULES.queue&&total(a)<RULES.guests}
  function arrive(a){if(!canEnter(a))return false;
  const d=dimensions(a.tier).d,g={id:++a.serial,x:0,z:a.tier>0&&land.owned(a.id)?sidewalkPoint(land.owned(a.id)):Math.max(d/2+1.25,9.3),angle:Math.PI,stage:'queue',ordered:false,patience:RULES.patience,wait:0,paid:false,walk:true,entered:false,seat:-1,time:0,sale:0,route:[],mood:'neutral'};
  a.customers.push(g);a.queue.push(g);a.arrivals++;return true}
@@ -78,7 +79,7 @@ export function createCompetition(saved,land=createLand(null)){
  function finish(a,t){
   const g=a.queue[0];
   if(t.kind==='order'&&g?.id===t.guest){g.ordered=true;g.patience=RULES.patience;g.mood='happy'}
-  if(t.kind==='grill'&&a.cook===0&&a.cash>=RULES.ingredients&&a.stock<RULES.rack){a.cash-=RULES.ingredients;a.cook=RULES.cookSeconds}
+  if(t.kind==='grill'&&a.cook===0&&a.stock<RULES.rack&&takeIngredients(a)){a.cook=RULES.cookSeconds}
   if(t.kind==='serve'&&g?.id===t.guest&&g.ordered&&a.stock>0){
    const seat=a.tier===0?-1:freeSeat(a),wait=a.tier===0?standSpot(a,g):seat<0?waitSpot(a,g):null;
    if(seat>=0||wait){a.stock--;a.queue.shift();a.cash+=RULES.burger;a.served++;g.paid=true;g.sale=2.2;g.mood='happy';
@@ -101,7 +102,8 @@ export function createCompetition(saved,land=createLand(null)){
   const g=a.queue[0],atFront=g&&g.entered&&dist(g,queueSlot(0))<.25;
   if(atFront&&!g.ordered){task(a,'order',counter,.85,{guest:g.id});return}
   if(atFront&&g.ordered&&a.stock>0&&(a.tier===0?standSpot(a,g):freeSeat(a)>=0||waitSpot(a,g))){task(a,'serve',counter,1.1,{guest:g.id});return}
-  if(a.cook===0&&a.stock<RULES.rack&&a.cash>=RULES.ingredients&&(a.queue.length||(!a.relocating&&a.stock<1))){const p=grillPosition(a.tier);task(a,'grill',point(p.x,p.z+(a.tier===0?.55:.85)),1.0);return}
+  if(a.ingredients===0&&a.stock===0&&a.cook===0&&maxPurchase(a)>0&&!a.relocating)return; // Wait for the shared shopping trip controller.
+  if(a.cook===0&&a.stock<RULES.rack&&a.ingredients>0&&(a.queue.length||(!a.relocating&&a.stock<1))){const p=grillPosition(a.tier);task(a,'grill',point(p.x,p.z+(a.tier===0?.55:.85)),1.0);return}
   if(a.decision<=0){a.decision=3;const plan=buyPlan(a);if(plan){task(a,'build',point(plan.pos.x,plan.pos.z+.55),1.1,{plan});return}}
  }
  function tick(dt){for(const a of rivals)step(a,dt)}
@@ -110,6 +112,6 @@ export function createCompetition(saved,land=createLand(null)){
   let v=random()*sum;for(let i=0;i<pool.length;i++){v-=weights[i];if(v<=0)return pool[i].id}return pool[pool.length-1].id
  }
  function interval(player){const avg=(reputation(player.reputation)+rivals.reduce((s,a)=>s+a.reputation,0))/3;return (14/3)/(.55+.9*avg/100)}
- function snapshot(){return rivals.map(({id,cash,tier,served,tables,seats,decor,stock,cook,lost,arrivals,reputation,plotId})=>({id,cash,tier,served,tables,seats,decor,stock,cook,lost,arrivals,reputation,plotId}))}
+ function snapshot(){return rivals.map(({id,cash,tier,served,tables,seats,decor,ingredients,stock,cook,lost,arrivals,reputation,plotId})=>({id,cash,tier,served,tables,seats,decor,ingredients,stock,cook,lost,arrivals,reputation,plotId}))}
  return {rivals,tick,choose,arrive,canEnter,snapshot,interval,land}
 }

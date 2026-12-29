@@ -11,7 +11,7 @@ function sign(p,text,x,y,z,w,h,bg,fg=0xffffff){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#'+bg.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,128);ctx.fillStyle='#'+fg.toString(16).padStart(6,'0');ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64,480);
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
- const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);p.add(m);
+ const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);p.add(m);return m;
 }
 function facade(world,x,z,kind,block,rotation=Math.PI,scale=1){
  const p=group(world,x,0,z);p.rotation.y=rotation;p.scale.setScalar(scale);
@@ -44,6 +44,38 @@ function facade(world,x,z,kind,block,rotation=Math.PI,scale=1){
  if(kind!=='rental'&&kind!=='cinema')for(let i of [-2.6,2.6]){part(p,i,1.65,front+.08,2,1.6,.12,0x668d9a);part(p,i,1.65,front+.15,.07,1.6,.06,0xece7d7)}
  part(p,0,1.09,front+.09,1.4,2.08,.12,0x344c56);part(p,0,1.25,front+.17,1.1,1.5,.06,0x779ca8);part(p,.44,1.1,front+.23,.045,.30,.055,0xe6d6ad);
  addShopTrim(p,w,h,front,accent[kind]);
+}
+// The supermarket replaces its former solid decorative facade. Its front faces Oststraße.
+function openMarket(world,block,record){
+ const x=14.5,z=4.2,p=group(world,x,0,z);p.rotation.y=Math.PI/2;
+ const w=6.75,d=5.7,h=3.0,front=d/2;
+ const wall=(lx,lz,lw,ld)=>{part(p,lx,h/2,lz,lw,h,ld,0xeeddbb);block(x+lz,z-lx,ld,lw)};
+ const solid=(lx,y,lz,lw,lh,ld,c)=>{const m=part(p,lx,y,lz,lw,lh,ld,c);block(x+lz,z-lx,ld,lw);return m};
+ part(p,0,.06,0,w,.12,d,0xd5cfb9);part(p,0,h+.1,0,w+.18,.22,d+.18,0x568355);
+ wall(0,-front,w,.24);for(const s of [-1,1]){wall(s*(w/2-.12),0,.24,d);wall(s*2.35,front,2.05,.24)}
+ part(p,0,2.69,front,2.65,.62,.24,0xeeddbb);
+ part(p,0,3.04,front+.12,w,.52,.33,0x568355);
+ sign(p,'SUPERMARKT',0,3.04,front+.30,4.7,.45,0x3c6746);
+ sign(p,'GEÖFFNET',1.85,1.35,front+.14,1.15,.37,0x39734b);
+ for(const s of [-1,1]){part(p,s*2.30,1.60,front+.14,1.45,1.35,.04,0x759ca3);part(p,s*2.30,2.28,front+.17,1.52,.08,.07,0xf5eddb)}
+ for(let i=0;i<8;i++){const m=part(p,-2.95+i*.84,2.36,front+.48,.84,.075,.85,i%2?0xf9eacb:0x52855a);m.rotation.x=.15}
+ part(p,0,.06,front+.46,2.2,.12,1,0xc1beb1);
+ // Shelves on both sides, an unobstructed central aisle and a checkout at the back.
+ for(const s of [-1,1]){
+  solid(s*2.62,.76,-.38,.75,1.52,2.5,0xa58b68);
+  for(const yy of [.40,.85,1.30]){
+   part(p,s*2.60,yy,-.38,.88,.07,2.55,0xd9c69f);
+   for(let j=0;j<7;j++)part(p,s*2.47,yy+.15,-1.43+j*.34,.24,.22,.24,[0xe4bd72,0x9dbc76,0xb86a50][(j+Math.round(yy*10))%3]);
+  }
+ }
+ const desk=solid(0,.52,-1.75,2.8,1.04,.78,0x886a4b);
+ const top=part(p,0,1.07,-1.75,2.9,.12,.88,0xe4d1aa);
+ const register=part(p,.66,1.24,-1.75,.42,.26,.30,0x405b52);
+ const screen=part(p,.66,1.46,-1.87,.36,.19,.08,0x88af8d);
+ const label=sign(p,'BURGER-ZUTATEN · 5 €',0,1.75,-1.32,2.62,.46,0x315d43);
+ for(const m of [desk,top,register,screen,label])m.userData={type:'market',label:'Kasse · Burger-Zutaten kaufen'};
+ record(x,z,d,w,'market');
+ return {root:p,point:{x:x-.40,z}}
 }
 function treeGuard(p,x,z,block){
  const g=group(p,x,0,z);part(g,0,.09,0,1.55,.18,1.55,0x8e9584);part(g,0,.195,0,1.39,.035,1.39,0x776a4b);
@@ -90,10 +122,11 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  addStreetDetails(fixed,x-4.1,21.45,i,block);if(Math.abs(x-4.1)>15)addStreetDetails(fixed,x-4.1,8.65,i+1,block);
   if(i%2===0){for(const z of [10.8,19.2]){if(z<12&&Math.abs(x+2)<14)continue;part(fixed,x+2,1.6,z,.11,3.2,.11,0x4c5f58);part(fixed,x+2,3.2,z,.50,.15,.45,0xffe6ad)}}
  }
- for(const [kind,x,z,rotation] of [['rental',-14.5,-14.5,-Math.PI/2],['bank',-14.5,4.2,-Math.PI/2],['market',14.5,4.2,Math.PI/2],['cinema',14.5,-14.5,Math.PI/2]]){facade(fixed,x,z,kind,block,rotation,.75);record(x,z,7.6*.75,9*.75,kind);part(fixed,x+Math.sign(x)*3.25,.04,z,1.0,.07,1.8,0xc1beb1)}
+ for(const [kind,x,z,rotation] of [['rental',-14.5,-14.5,-Math.PI/2],['bank',-14.5,4.2,-Math.PI/2],['market',14.5,4.2,Math.PI/2],['cinema',14.5,-14.5,Math.PI/2]]){if(kind==='market')continue;facade(fixed,x,z,kind,block,rotation,.75);record(x,z,7.6*.75,9*.75,kind);part(fixed,x+Math.sign(x)*3.25,.04,z,1.0,.07,1.8,0xc1beb1)}
  // Footpath connectors stay clear of tree pits and street furniture.
  part(fixed,0,.025,7.4,2.1,.06,4.2,0xc1beb1);
  batch(world);paveStreet(world,crossings);
+ const market=openMarket(world,block,record);
  const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
  for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-49+i*17,.03,dir===1?13.35:16.65);cars.push(obj)}
  for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(Math.random()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+Math.random()*.15);rig.root.position.set(-46+i*(92/(mobile?6:10)),.13,i%3===0?9.9:20.3);rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+Math.random()*.62,time:Math.random()*7})}
@@ -104,5 +137,5 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
   for(const c of cars){const p=c.g.position;p.x+=c.dir*c.speed*dt;if(p.x>59)p.x=-59;if(p.x<-59)p.x=59;c.g.visible=Math.hypot(p.x-px,p.z-pz)<65;if(c.g.visible)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
   for(const o of people){const p=o.rig.root.position;p.x+=o.dir*o.speed*dt;if(p.x>56)p.x=-56;if(p.x<-56)p.x=56;o.time+=dt;o.rig.root.visible=Math.hypot(p.x-px,p.z-pz)<35;if(o.rig.root.visible)poseGuest(o.rig,{time:o.time,walk:1,mood:'neutral'})}
  }
- return {tick};
+ return {tick,market};
 }

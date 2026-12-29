@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=11.1';
+import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=12';
 import {createHouse,makeTreeCrown,mat,PAL} from './visual-style.js?v=9';
 import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE,worldBounds} from './land-plots.js?v=10.1';
 import {standShell} from './stand-world.js?v=10.1';
@@ -109,7 +109,7 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
   c.font='bold 20px system-ui';c.fillStyle='#278b50';c.fillText('Dein Ansehen: '+Math.round(playerReputation())+'/100 · Strom '+(playerPowered()?'AN':'AUS'),745,105);
   let y=182;for(const a of rivals){
    c.fillStyle='#bd433e';c.fillRect(745,y-19,13,22);c.fillStyle='#5e3530';c.font='bold 24px system-ui';c.fillText(a.name,767,y);
-   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of [(a.tier===0?'Stand':'Stufe '+a.tier)+'  ·  '+a.cash+' €','Ansehen: '+Math.round(reputation(a.reputation))+'/100','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Strom: '+(a.powered===false?'AUS':'AN')+' · Schlange: '+a.queue.length]){y+=31;c.fillText(line,745,y)}y+=40
+   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of [(a.tier===0?'Stand':'Stufe '+a.tier)+'  ·  '+a.cash+' €','Ansehen: '+Math.round(reputation(a.reputation))+'/100','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Strom: '+(a.powered===false?'AUS':'AN')+' · Zutaten: '+(a.ingredients||0)+'/'+(a.tier===0?4:15)]){y+=31;c.fillText(line,745,y)}y+=40
   }
   c.fillStyle='#278b50';c.fillRect(745,620,15,15);c.fillStyle='#344d4a';c.font='19px system-ui';c.fillText('Eigener Imbiss',770,634);c.fillStyle='#bd433e';c.fillRect(745,655,15,15);c.fillStyle='#344d4a';c.fillText('Konkurrenz',770,669);
   c.fillStyle='#59665d';c.font='17px system-ui';c.fillText('Benutzen: Karte vergrößern',745,727);

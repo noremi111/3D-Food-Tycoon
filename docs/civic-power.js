@@ -1,6 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {localToWorld,worldToLocal} from './land-plots.js?v=10.1';
-import {dimensions} from './competition.js?v=11.1';
+import {dimensions} from './competition.js?v=12';
+import {maxPurchase,purchaseIngredients} from './supplies.js?v=12';
 export const HALL={x:0,z:-12}, GENERATOR={x:0,z:-44};
 const IDS=['player','dock','express'], COLORS=[0x4ab781,0x5698db,0xd66a50];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -81,9 +82,9 @@ function route(start,goal,blocked){
  for(let k=gk;k!==sk;){const p=parent.get(k);k=key(p.x,p.z);if(k!==sk)out.push({x:p.x*step,z:p.z*step})}
  out.reverse();out.push(goal);return out
 }
-export function createPowerGame(shops,civic,location,collision,saved,notify,save){
+export function createPowerGame(shops,civic,location,collision,saved,notify,save,marketPoint=null,allowSabotage=true){
  let kit=!!saved?.kit,globalCooldown=Math.max(0,Math.min(90,Number(saved?.cooldown)||0));
- for(const a of shops){const old=saved?.shops?.[a.id];a.powered=old?.powered!==false;a.grudge={};for(const id of IDS)if(id!==a.id)a.grudge[id]=Math.max(0,Math.min(20,Number(old?.grudge?.[id])||0));a.powerShield=Math.max(0,Math.min(35,Number(old?.shield)||0));a.powerDecision=35+Math.random()*25;a.excursion=null}
+ for(const a of shops){const old=saved?.shops?.[a.id];a.powered=old?.powered!==false;a.grudge={};for(const id of IDS)if(id!==a.id)a.grudge[id]=Math.max(0,Math.min(20,Number(old?.grudge?.[id])||0));a.powerShield=Math.max(0,Math.min(35,Number(old?.shield)||0));a.powerDecision=35+Math.random()*25;a.excursion=null;a.shoppingRetry=0}
  const get=id=>shops.find(a=>a.id===id),player=shops[0];
  function snapshot(){return {kit,cooldown:globalCooldown,shops:Object.fromEntries(shops.map(a=>[a.id,{powered:a.powered,grudge:a.grudge,shield:a.powerShield}]))}}
  function cut(actor,victim){
@@ -106,23 +107,23 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
   if(!p)return false;a.excursion.path=p;a.excursion.goal=point;a.excursion.label=label;return true
  }
  function begin(a,kind,target){
-  const w=a.worker,site=location(a);a.excursion={kind,target,home:localToWorld(site,w.x,w.z),path:[],phase:kind==='repair'?'generator':'crate',label:''};
-  const ok=moveTo(a,kind==='repair'?civic.socketPoint(a.id):civic.cratePoint,kind==='repair'?'Zum Generator · Reparatur':'Zum Gemeindehaus');
-  if(!ok){a.excursion=null;a.powerDecision=8;return false}w.task=null;w.route=[];w.phase='idle';return true
+  const w=a.worker,site=location(a);a.excursion={kind,target,home:localToWorld(site,w.x,w.z),path:[],phase:kind==='repair'?'generator':kind==='shop'?'market':'crate',label:''};
+  const ok=moveTo(a,kind==='repair'?civic.socketPoint(a.id):kind==='shop'?marketPoint:civic.cratePoint,kind==='repair'?'Zum Generator · Reparatur':kind==='shop'?'Zum Supermarkt':'Zum Gemeindehaus');
+  if(!ok){a.excursion=null;if(kind==='shop')a.shoppingRetry=5;else a.powerDecision=8;return false}w.task=null;w.route=[];w.phase='idle';return true
  }
  function goHome(a){
   const e=a.excursion,w=a.worker,site=location(a);
-  e.phase='home';e.label='Zurück zum Imbiss';e.action=0;e.retry=0;
+  e.phase='home';e.label=e.kind==='shop'?'Mit Zutaten zum Imbiss':'Zurück zum Imbiss';e.action=0;e.retry=0;
   // Prefer the previous workstation; use a clear kitchen aisle position if it is blocked.
   const candidates=[e.home,...[[-1.95,-2.15],[0,-2.25],[-1.95,.3],[0,dimensions(a.tier).d/2-.65]].map(([x,z])=>localToWorld(site,x,z))];
-  for(const point of candidates){if(!collision(point.x,point.z)&&moveTo(a,point,'Zurück zum Imbiss'))return}
+  for(const point of candidates){if(!collision(point.x,point.z)&&moveTo(a,point,e.label))return}
   e.path=[];e.retry=3;w.walk=false;
  }
  function resumeRoutine(a){
   const w=a.worker;
   a.excursion=null;w.task=null;w.route=[];w.phase='idle';w.walk=false;w.timer=0;
   // Replan from the current queue and stock instead of reviving an obsolete order.
-  a.decision=0;a.powerDecision=45;
+  a.decision=0;a.powerDecision=45;a.shoppingRetry=0;
  }
  function advance(a,dt){
   const e=a.excursion,w=a.worker,site=location(a);w.time+=dt;if(e.retry>0){e.retry-=dt;if(e.retry<=0)goHome(a);w.walk=false;return}
@@ -130,9 +131,9 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
   w.walk=false;
   if(e.phase==='home'){resumeRoutine(a);return}
   if(e.phase==='crate'){e.phase='generator';if(!moveTo(a,civic.socketPoint(e.target),'Zum Generator · Sabotage'))goHome(a);return}
-  if(!e.action){e.action=1.2;e.label=e.kind==='repair'?'Stecker einstecken':'Stecker ziehen';return}
+  if(!e.action){e.action=1.2;e.label=e.kind==='repair'?'Stecker einstecken':e.kind==='shop'?'Zutaten kaufen':'Stecker ziehen';return}
   e.action-=dt;if(e.action>0)return;
-  if(e.kind==='repair'){if(repair(a))save()}else if(cut(a,get(e.target)))save();
+  if(e.kind==='repair'){if(repair(a))save()}else if(e.kind==='shop'){const qty=maxPurchase(a);if(purchaseIngredients(a,qty))save()}else if(cut(a,get(e.target)))save();
   goHome(a)
  }
  function tick(dt){
@@ -140,8 +141,10 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
   for(const a of shops)a.powerShield=Math.max(0,a.powerShield-dt);
   for(const a of shops.slice(1)){
    if(a.excursion){advance(a,dt);continue}
-   a.powerDecision-=dt;if(a.powerDecision>0&&a.powered!==false)continue;
+   a.powerDecision-=dt;a.shoppingRetry=Math.max(0,a.shoppingRetry-dt);
    if(a.powered===false){if(a.powerDecision<=0){a.powerDecision=5;begin(a,'repair',a.id)}continue}
+   if(marketPoint&&!a.worker.task&&!a.relocating&&a.shoppingRetry<=0&&a.ingredients===0&&a.stock===0&&a.cook===0&&maxPurchase(a)>0){begin(a,'shop',null);continue}
+   if(!allowSabotage||a.powerDecision>0)continue;
    a.powerDecision=28+Math.random()*25;if(globalCooldown>0||a.relocating||a.worker.task||shops.slice(1).some(b=>b.excursion?.kind==='sabotage'))continue;
    const candidates=shops.filter(b=>b!==a&&b.powered!==false&&b.powerShield<=0&&!b.excursion);
    if(!candidates.length)continue;

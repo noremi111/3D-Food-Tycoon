@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
-import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=11.1';
+import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=12';
 import {mat} from './visual-style.js?v=9';
 const cube=new T.BoxGeometry(1,1,1);
 const ball=new T.SphereGeometry(1,8,6);
@@ -59,7 +59,7 @@ export function createRivalActors(scene,rivals){
    if(!visible)continue;
    owner.rig.root.position.set(w.x,.12,w.z);owner.rig.root.rotation.y=w.angle;
    const carry=t?.kind==='serve'?1:0;poseGuest(owner.rig,{time:w.time,walk:w.walk?1:0,carry,mood:'happy'});
-   if(a.excursion?.action>0&&a.excursion.phase==='generator'){const pulse=Math.sin(w.time*10)*.18;owner.rig.arms[0].upper.rotation.x=-1.05+pulse;owner.rig.arms[0].fore.rotation.x=-.65;}
+   if(a.excursion?.action>0&&['generator','market'].includes(a.excursion.phase)){const pulse=Math.sin(w.time*10)*.18;owner.rig.arms[0].upper.rotation.x=-1.05+pulse;owner.rig.arms[0].fore.rotation.x=-.65;}
    if(working&&t){const pulse=Math.sin(w.time*9)*.25,arms=owner.rig.arms;
     if(t.kind==='order'){arms[0].upper.rotation.x=-.65+pulse;arms[0].fore.rotation.x=-.85}
     if(t.kind==='grill'){arms[0].upper.rotation.x=-.8+pulse;arms[0].fore.rotation.x=-.6-pulse}

@@ -32,3 +32,6 @@ The only city map is in the walk-in Gemeindehaus north of the starter stand. A p
 
 ## v0.11.1 – AI returns to work
 After reconnecting, cooking resumes immediately; the AI walks back to its previous workstation or a clear kitchen aisle, clears the excursion, and reevaluates orders, stock and construction. New customer arrivals are paused while the owner is away. A regression test exercises repair, return, task resumption and a subsequent sale. Android playtest pending.
+
+## v0.12.0 – Supermarket and ingredients
+The existing supermarket on Oststraße is a walk-in shop with checkout, shelves and an open entrance. Use the checkout to choose portions (5 euros each), with a live cash/space limit and maximum button. The stand fridge holds 4 raw burger portions; every restaurant tier holds 15. Purchases are credited to the fridge immediately (no separate delivery task); withdrawal costs nothing and consumes one portion. New games and legacy saves without inventory start with zero portions. Raw inventory, held food and active player cooking are saved. Rivals walk to the same supermarket, purchase within the same budget/capacity, and return to work. Customer selection excludes rivals without usable ingredients or prepared food. Existing finished burger rack capacity remains three. Added transaction and AI shopping regression tests; actual Android playtest pending.

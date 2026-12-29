@@ -26,7 +26,7 @@ export function createCompetition(saved){
  const total=a=>a.customers.filter(g=>g.stage!=='leave').length;
  function canEnter(a){return a.queue.length<RULES.queue&&total(a)<RULES.guests}
  function arrive(a){if(!canEnter(a))return false;
- const d=dimensions(a.tier).d,g={id:++a.serial,x:0,z:d/2+2.7,angle:Math.PI,stage:'queue',ordered:false,patience:RULES.patience,wait:0,paid:false,walk:true,entered:false,seat:-1,time:0,sale:0,route:[],mood:'neutral'};
+ const d=dimensions(a.tier).d,g={id:++a.serial,x:0,z:Math.max(d/2+1.25,9.3),angle:Math.PI,stage:'queue',ordered:false,patience:RULES.patience,wait:0,paid:false,walk:true,entered:false,seat:-1,time:0,sale:0,route:[],mood:'neutral'};
  a.customers.push(g);a.queue.push(g);a.arrivals++;return true}
  const queueSlot=i=>point(0,-.18+i*.95);
  function updateCounts(a){a.waiting=a.customers.filter(g=>g.stage==='waiting'||g.stage==='walkWait').length;a.eating=a.customers.filter(g=>g.stage==='eat'||g.stage==='sit'||g.stage==='walkSeat'||g.stage==='stand').map(g=>g.timer||0)}
@@ -35,7 +35,7 @@ export function createCompetition(saved){
   const p=seatPosition(seat),d=dimensions(a.tier).d;g.seat=seat;g.stage='walkSeat';g.waitSpot=null;g.route=[point(0,Math.max(.5,Math.min(d/2-.5,p.z))),point(p.x,p.z)];g.timer=0
  }
  function waitSpot(a,g){const {w,d}=dimensions(a.tier),spots=[];for(let z=.8;z<d/2-.55;z+=1.15)for(const x of [-w/2+.7,w/2-.7,-1.25,1.25]){const p=point(x,z);if(a.customers.some(o=>o!==g&&((o.waitSpot&&dist(o.waitSpot,p)<1.02)||dist(o,p)<.65)))continue;if(Array.from({length:a.tables},(_,i)=>tablePosition(i)).some(t=>dist(t,p)<.88))continue;if(Array.from({length:a.seats},(_,i)=>seatPosition(i)).some(t=>dist(t,p)<.68))continue;spots.push(p)}spots.sort((x,y)=>dist(g,x)-dist(g,y));return spots[0]||null}
- function leave(a,g){g.stage='leave';g.seat=-1;g.waitSpot=null;g.route=[point(0,Math.max(.5,g.z)),point(0,dimensions(a.tier).d/2+3.2)];g.timer=0}
+ function leave(a,g){g.stage='leave';g.seat=-1;g.waitSpot=null;g.route=[point(0,Math.max(.5,g.z)),point(0,Math.max(dimensions(a.tier).d/2+1.5,9.3))];g.timer=0}
  function updateGuests(a,dt){
   const front=dimensions(a.tier).d/2;
   for(const g of a.customers){g.time+=dt;g.sale=Math.max(0,g.sale-dt);
@@ -43,6 +43,7 @@ export function createCompetition(saved){
     const q=queueSlot(a.queue.indexOf(g)),p=g.entered?q:point(0,front-.35);const prior=a.queue[a.queue.indexOf(g)-1];
     if(prior&&dist(prior,g)<.76&&prior.z<g.z)g.walk=false;else if(move(g,p,dt,1.35)){g.entered=true;g.angle=Math.PI}
    }else if(g.stage==='walkSeat'||g.stage==='walkWait'||g.stage==='leave'){
+    if(g.stage==='walkWait')g.wait+=dt;
     if(follow(g,dt,1.35)){if(g.stage==='leave')g.stage='gone';else if(g.stage==='walkWait')g.stage='waiting';else{g.stage='sit';g.timer=0}}
    }else if(g.stage==='waiting'){g.wait+=dt;g.walk=false}
    else if(g.stage==='sit'){g.timer+=dt;g.angle=seatPosition(g.seat).angle;if(g.timer>=.8){g.stage='eat';g.timer=0}}

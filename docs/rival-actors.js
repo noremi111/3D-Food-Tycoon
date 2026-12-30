@@ -2,7 +2,7 @@ import {TOWN} from './town-layout.js?v=13.1';
 import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=15';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=15';
-import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=13.1';
+import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=15';
 import {mat} from './visual-style.js?v=15';
 const cube=new T.BoxGeometry(1,1,1);
 const ball=new T.SphereGeometry(1,8,6);
@@ -14,14 +14,14 @@ function badgeTexture(text,type){
  const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
  ctx.fillStyle=type==='money'?'#216741':'#243b38';ctx.beginPath();ctx.roundRect(5,9,502,110,24);ctx.fill();
  ctx.strokeStyle=type==='money'?'#c5ed97':'#efd9a5';ctx.lineWidth=4;ctx.stroke();
- if(type==='money'){ctx.fillStyle='#b9e8a7';ctx.fillRect(23,36,86,56);ctx.strokeStyle='#38784d';ctx.lineWidth=3;ctx.strokeRect(29,42,74,44);ctx.fillStyle='#38784d';ctx.font='bold 31px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('€',66,64)}
+ if(type==='money'){ctx.fillStyle='#b9e8a7';ctx.fillRect(23,36,86,56);ctx.strokeStyle='#38784d';ctx.lineWidth=3;ctx.strokeRect(29,42,74,44);ctx.fillStyle='#38784d';ctx.font='bold 31px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('$',66,64)}
  ctx.fillStyle='#fff7e6';ctx.font=type==='money'?'bold 47px system-ui':'bold 35px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,type==='money'?300:256,64,type==='money'?370:465);
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;textures.set(key,tex);return tex
 }
 function sprite(p,text,type='task'){
  const s=new T.Sprite(new T.SpriteMaterial({map:badgeTexture(text,type),transparent:true,depthTest:true,depthWrite:false}));s.scale.set(type==='money'?1.25:1.75,type==='money'?.31:.44,1);s.position.set(0,2.1,0);p.add(s);return s
 }
-export function saleEffect(p){const s=sprite(p,'+'+RULES.burger+' €','money');s.visible=false;return s}
+export function saleEffect(p){const s=sprite(p,'+'+RULES.burger+' $','money');s.visible=false;return s}
 export function updateSale(s,t){s.visible=t>0;if(t>0){s.position.y=2.40+(2.2-t)*.25;s.material.opacity=Math.min(1,t/.35)}}
 const taskLabel={order:'Bestellung aufnehmen',serve:'Burger ausgeben',grill:'Burger vorbereiten',build:'Möbel platzieren'};
 const buildLabel={table:'Tisch platzieren',chair:'Stuhl platzieren',plant:'Deko platzieren',expand:'Restaurant ausbauen'};

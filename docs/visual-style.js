@@ -3,7 +3,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.modul
 // A shared, warm theme-park palette. Geometry is deliberately compact for mobile WebGL.
 export const PAL={sky:0xb6dce9,grass:0x93af75,road:0x585d60,paving:0xd0c8b7,cream:0xffeed0,plaster:0xe6cba8,teal:0x58aaa5,petrol:0x2d7778,coral:0xd9574c,wood:0xe2d6c3,darkWood:0xa9443e,metal:0xc3ced0,leaf:0x719b52};
 const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,16),plane=new T.PlaneGeometry(1,1);
-const materials=new Map();
+const materials=new Map(),neonMaterial=new T.MeshBasicMaterial({color:0xffb36e});
 export function mat(c,kind='matte'){
  const k=kind+':'+c;if(!materials.has(k)){
  const options={color:c};
@@ -84,10 +84,10 @@ export function addStreetDetails(p,x,z,variant,block){
 function label(p,lines,x,y,z,w,h,bg,fg=0xfff0cc,rotation=0){
  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;const c=canvas.getContext('2d');
  c.fillStyle='#'+bg.toString(16).padStart(6,'0');c.fillRect(0,0,768,256);c.strokeStyle='#e7c68a';c.lineWidth=7;c.strokeRect(12,12,744,232);
- c.fillStyle='#'+fg.toString(16).padStart(6,'0');c.textAlign='center';c.textBaseline='middle';lines.forEach((line,i)=>{c.font=(i===0?'bold 57px':'500 33px')+' system-ui';c.fillText(line,384,lines.length===1?128:68+i*65,690)});
+ c.fillStyle='#'+fg.toString(16).padStart(6,'0');c.textAlign='center';c.textBaseline='middle';lines.forEach((line,i)=>{c.font=i===0?'bold italic 57px Georgia, serif':'600 33px system-ui';c.fillText(line,384,lines.length===1?128:68+i*65,690)});
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);m.rotation.y=rotation;m.userData.ownedVisual=true;p.add(m);return m
 }
-export function disposeVisuals(root){root.traverse(o=>{if(o.userData.ownedVisual){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}if(o.userData.ownedTile){o.material.dispose();o.dispose()}})}
+export function disposeVisuals(root){root.traverse(o=>{if(o.userData.ownedVisual||o.userData.ownedSign){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}if(o.userData.ownedTile){o.material.dispose();o.dispose()}})}
 export function dinerArchitecture(shell,w,d,tier,block,kitchenLayout={grill:{x:-1.3,z:-3.35}}){
  const p=group(shell);const accent=[0,0xcc4e46,0x56a6a2,0xc94a48,0x397d91][tier],front=d/2,back=-d/2,h=3.3;
  // Continuous floor and grouted, instanced tile surface. Original footprint is retained.
@@ -159,7 +159,7 @@ export function retroDinerTrim(p,w,d,accent,title){
  // Raised marquee with illuminated lettering and a classic starburst motif.
  part(p,0,3.83,front-.22,Math.min(w-1,5.9),.76,.36,accent);
  label(p,[title,'HAMBURGERS  ·  OPEN'],0,3.83,front+.02,Math.min(w-1,5.7),.68,0x254d51);
- const neon=new T.MeshBasicMaterial({color:0xffb36e});
+ const neon=neonMaterial;
  for(const yy of [3.47,4.19]){const m=new T.Mesh(cube,neon);m.position.set(0,yy,front+.045);m.scale.set(Math.min(w-1,5.8),.034,.04);p.add(m)}
  for(const side of [-1,1]){
   const star=group(p,side*Math.min(w/2-.55,3.55),3.86,front+.04);

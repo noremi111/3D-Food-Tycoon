@@ -6,7 +6,7 @@ export const RULES=Object.freeze({startCash:200,burger:35,ingredients:INGREDIENT
 export const arrivalSeconds=decor=>Math.max(3,14-decor*1.6);
 export const expandCost=tier=>tier*200;
 export const dimensions=tier=>tier===0?{w:STAND.w,d:STAND.d}:({w:10+(tier-1)*4,d:10+(tier-1)*3});
-export const RIVALS=Object.freeze([{...TOWN.starts.dock,id:'dock',name:'Burger Dock',owner:'Mika',color:0x397d81},{...TOWN.starts.express,id:'express',name:'Red Bun Express',owner:'Alex',color:0xb95c42}]);
+export const RIVALS=Object.freeze([{...TOWN.starts.dock,id:'dock',name:'Harbor Diner',owner:'Mika',color:0x397d81},{...TOWN.starts.express,id:'express',name:'Red Rocket Diner',owner:'Alex',color:0xb95c42}]);
 export const CROSSINGS=TOWN.crossings;
 export const reputation=v=>Math.max(0,Math.min(100,Number.isFinite(v)?v:RULES.startReputation));
 export function review(shop,kind,wait=0){const delta=kind==='lost'?-2.5:Math.max(-1.5,1.1-wait*.026);shop.reputation=reputation(reputation(shop.reputation)+delta);return delta}

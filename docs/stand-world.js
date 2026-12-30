@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE} from './land-plots.js?v=13.1';
-import {mat,PAL} from './visual-style.js?v=9';
+import {mat,PAL} from './visual-style.js?v=15';
 const cube=new T.BoxGeometry(1,1,1);
 function part(p,x,y,z,w,h,d,c){const m=new T.Mesh(cube,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
 function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -12,13 +12,13 @@ function sign(p,x,y,z,w,h,lines,bg){
  draw(lines,bg);return {m,draw}
 }
 export function standShell(root,name,color,block){
- part(root,0,.045,0,6,.13,8,0xc0ad95);
+ part(root,0,.045,0,6,.13,8,0xe5d9c3);
  // Open-sided striped stall, with a compact timber service area.
- part(root,0,.18,-2.05,4.9,.26,3.55,0xb09d80);
- for(const x of [-2.4,2.4])for(const z of [-3.65,-.70]){part(root,x,1.42,z,.14,2.68,.14,0x77553b);block(x,z,.14,.14)}
+ part(root,0,.18,-2.05,4.9,.26,3.55,0xc2c9c4);
+ for(const x of [-2.4,2.4])for(const z of [-3.65,-.70]){part(root,x,1.42,z,.14,2.68,.14,0xd0d8d6);block(x,z,.14,.14)}
  for(let i=0;i<10;i++){const m=part(root,-2.25+i*.5,2.76,-2.15,.51,.10,3.7,i%2?0xf3e3bb:color);m.rotation.x=-.07}
  part(root,0,2.63,-.23,5.05,.24,.14,color);
- sign(root,0,2.55,-.12,3.25,.68,[name,'FRISCHE BURGER'],'#345c60');
+ sign(root,0,2.55,-.12,3.25,.68,[name,'HAMBURGERS · OPEN'],'#345c60');
  // Standing area markings keep four takeaway guests clear of the queue.
  for(const x of [-2.1,2.15])for(const z of [1.25,2.6])part(root,x,.116,z,.60,.015,.60,0xd7c8aa).raycast=()=>{};
  for(let i=0;i<4;i++)part(root,0,.116,-.18+i*.95,.58,.012,.075,0xd3ac68).raycast=()=>{};

@@ -5,7 +5,7 @@ import {createKitchenEffects} from './kitchen-effects.js?v=15';
 import {createCityLife} from './city-life.js?v=15';
 import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=15';
 import {addLandscape} from './landscape.js?v=15';
-import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=15';
+import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=16';
 import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=15';
 import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=15';
 import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,localToWorld,worldToLocal,worldBounds,sidewalkPoint} from './land-plots.js?v=13.1';
@@ -463,9 +463,9 @@ function renderBusiness(){
  $('businessDay').textContent='Tag '+d.day+' · '+d.today.sold+'/'+d.today.target+' Burger';
  let destination=null;
  if(g.dest==='market')destination=city.market.point;
- if(g.dest==='home')destination=playerSite();
+ if(g.dest==='home')destination=localToWorld(playerSite(),0,D()/2+.8);
  if(g.dest==='generator')destination=civic.socketPoint('player');
- if(g.dest==='plot')destination=land.owned('player')||PLOTS.filter(p=>!land.owner(p)).sort((a,b)=>Math.hypot(a.x-px,a.z-pz)-Math.hypot(b.x-px,b.z-pz))[0];
+ if(g.dest==='plot'){const site=land.owned('player')||PLOTS.filter(p=>!land.owner(p)).sort((a,b)=>Math.hypot(a.x-px,a.z-pz)-Math.hypot(b.x-px,b.z-pz))[0];if(site)destination=localToWorld(site,-site.frontWidth/2+1.15,site.frontDepth/2+.8)}
  const nav=$('goalNav');const distance=destination?Math.hypot(destination.x-px,destination.z-pz):0;nav.hidden=!destination||distance<4;
  if(!nav.hidden){const angle=Math.atan2(-(destination.x-px),-(destination.z-pz))-yaw;$('goalArrow').style.transform='rotate('+(-angle*180/Math.PI)+'deg)';$('goalDistance').textContent=Math.round(distance)+' m'}
 }

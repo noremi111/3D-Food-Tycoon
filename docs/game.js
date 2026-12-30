@@ -13,11 +13,11 @@ import {standShell,createPlotWorld} from './stand-world.js?v=13.1';
 import {createCivicWorld,createPowerGame} from './civic-power.js?v=13.2';
 import {INGREDIENT_PRICE,fridgeCapacity,restoreIngredients,maxPurchase,purchaseIngredients,takeIngredients} from './supplies.js?v=12';
 import {TOWN,parseSeed,randomSeed} from './town-layout.js?v=13.1';
-const $=id=>document.getElementById(id),GAME_VERSION='0.13.4',DEBUG_KEY='food-tycoon-debug-mode';
+const $=id=>document.getElementById(id),GAME_VERSION='0.13.5',DEBUG_KEY='food-tycoon-debug-mode';
 let debugMode=false,normalNotice='',noticeUntil=0;
 try{debugMode=localStorage.getItem(DEBUG_KEY)==='1'}catch(e){}
 
-let menuOpen=true,hasPlayed=false,buildMode=false,hasSave=false,mapOpen=false,mapBoard=null,mapOverlay=null,marketOpen=false,marketOverlay=null;
+let leavingForNewGame=false,menuOpen=true,hasPlayed=false,buildMode=false,hasSave=false,mapOpen=false,mapBoard=null,mapOverlay=null,marketOpen=false,marketOverlay=null;
 const touch=navigator.maxTouchPoints>0;document.body.classList.toggle('touch',touch);
 const renderer=new T.WebGLRenderer({antialias:!touch,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.25:1.75));renderer.setSize(innerWidth,innerHeight);
@@ -157,7 +157,7 @@ function rotateFurniture(){if(menuOpen||!buildMode||!state.selected)return;rotat
 const storeKey='food-tycoon-browser-v1';
 try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&saved.v===1&&Number.isFinite(saved.cash)&&[0,1,2,3,4].includes(saved.tier)&&Array.isArray(saved.furniture)){state.cash=Math.max(0,saved.cash);state.tier=saved.tier;state.ingredients=restoreIngredients(saved.ingredients,state.tier);state.held=['Zutaten','Burger'].includes(saved.held)?saved.held:'';state.cook=Math.max(0,Math.min(RULES.cookSeconds,Number(saved.cook)||0));state.ready=state.cook===0&&saved.ready===true;const owned=land.owned('player');state.plotId=owned?.id||null;if(owned&&state.tier>0){relocatePlayer(owned)}else if(state.tier>0){relocatePlayer(TOWN.starts.player)}state.served=saved.served||0;state.reputation=reputation(saved.reputation);storedFood=Array(Math.min(3,Math.max(0,Math.floor(Number(saved.storedFood)||0)))).fill('Burger');rebuild();for(const f of saved.furniture)if(prices[f.kind]&&Number.isFinite(f.x)&&Number.isFinite(f.z)){let x=f.x,z=f.z;const radius=f.kind==='table'?.55:.35;const free=(a,b)=>Math.abs(a)<=W()/2-.7&&b>=-1.8&&b<=D()/2-.65&&!isReserved(a,b,radius)&&!furniture.some(o=>Math.hypot(a-o.x,b-o.z)<(o.kind==='table'||f.kind==='table'?.90:.68));if(!free(x,z)){let best=null;for(let a=-W()/2+1;a<=W()/2-1;a+=.5)for(let b=-1.5;b<=D()/2-.65;b+=.5)if(free(a,b)&&(!best||Math.hypot(a-x,b-z)<best.dist))best={a,b,dist:Math.hypot(a-x,b-z)};if(!best){state.cash+=prices[f.kind];continue}x=best.a;z=best.b}furnish(f.kind,x,z,false,Number.isFinite(f.rot)?f.rot:0)}}}catch(e){console.warn(e)}
 mapBoard=makeTownMap(civic.mapMount,0,0,townBuildings,competition.rivals,()=>state.tier,tag,()=>state.reputation,land,playerSite,true,()=>state.powered!==false);
-function save(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,townSeed:TOWN.seed,power:power.snapshot(),cash:state.cash,tier:state.tier,ingredients:state.ingredients,held:state.held,cook:state.cook,ready:state.ready,served:state.served,reputation:state.reputation,storedFood:storedFood.length,land:land.snapshot(),rivals:competition.snapshot(),furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
+function save(){if(leavingForNewGame)return;try{localStorage.setItem(storeKey,JSON.stringify({v:1,townSeed:TOWN.seed,power:power.snapshot(),cash:state.cash,tier:state.tier,ingredients:state.ingredients,held:state.held,cook:state.cook,ready:state.ready,served:state.served,reputation:state.reputation,storedFood:storedFood.length,land:land.snapshot(),rivals:competition.snapshot(),furniture:furniture.map(({kind,x,z,rot})=>({kind,x,z,rot}))}))}catch(e){}}
 function select(k){if(k&&!buildMode)setBuildMode(true,false);state.selected=k;rotation=0;rebuildGhost(k);$('rotateFurniture').hidden=!k;document.querySelectorAll('[data-buy]').forEach(b=>b.classList.toggle('active',!!k&&b.dataset.buy===k));$('use').textContent=k?'Platzieren':buildMode?'Möbel wählen':'Benutzen';$('use').disabled=buildMode&&!k;if(k)say(names[k]+' auswählen: Ziele auf den Boden im Gästebereich.',null)}
 let guestSerial=0,paidSerial=0;
 function tableFor(c){return furniture.filter(t=>t.kind==='table'&&Math.hypot(t.x-c.x,t.z-c.z)<1.9).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]}
@@ -368,10 +368,13 @@ function seedValue(){
  return seed
 }
 function newGame(){
+ if(leavingForNewGame)return;
  const seed=seedValue();if(seed===null){$('seedInput').focus();return}
  if((hasPlayed||hasSave)&&!confirm('Den bisherigen Spielstand löschen und mit Seed '+seed+' neu beginnen?'))return;
  if(!hasPlayed&&!hasSave&&seed===TOWN.seed){resumeGame();return}
- try{localStorage.removeItem(storeKey)}catch(e){$('seedError').textContent='Spielstand konnte nicht zurückgesetzt werden.';$('seedError').hidden=false;return}
+ // Stop the old simulation before navigation; never resurrect its save.
+ leavingForNewGame=true;menuOpen=true;resetInput();
+ try{localStorage.removeItem(storeKey)}catch(e){leavingForNewGame=false;$('seedError').textContent='Spielstand konnte nicht zurückgesetzt werden.';$('seedError').hidden=false;return}
  // Reload once so every module generates its geometry from exactly this seed.
  const url=new URL(location.href);url.searchParams.set('seed',String(seed));url.searchParams.set('start','1');
  location.replace(url.href)
@@ -405,7 +408,7 @@ canvas.addEventListener('pointermove',e=>{if(look?.id===e.pointerId){turn(e.clie
 for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,e=>{if(look?.id===e.pointerId)look=null});
 document.addEventListener('mousemove',e=>{if(!menuOpen&&document.pointerLockElement===canvas)turn(e.movementX,e.movementY)});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat){if(marketOpen){closeMarketMenu();return}if(mapOpen){closeTownMap();return}if(menuOpen){if(!$('controlsPanel').hidden)setControls(false);else if(hasPlayed)resumeGame()}else if(buildMode)setBuildMode(false);else openMenu();return}if(menuOpen)return;keys.add(e.code);if(e.repeat)return;if(e.code==='KeyE')act();if(e.code==='KeyB')setBuildMode(!buildMode);if(e.code==='KeyU')expand();if(e.code==='KeyR')rotateFurniture();if(e.code==='Digit1')select('table');if(e.code==='Digit2')select('chair');if(e.code==='Digit3')select('plant')});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();clearStick();look=null});document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(hasPlayed)save()}});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();clearStick();look=null});document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(hasPlayed&&!leavingForNewGame)save()}});
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{if(!menuOpen&&buildMode)select(b.dataset.buy)});
 $('use').onclick=act;$('rotateFurniture').onclick=rotateFurniture;$('expand').onclick=expand;
 $('buildMode').onclick=()=>{if(!menuOpen)setBuildMode(!buildMode)};
@@ -444,6 +447,7 @@ say(state.notice,null);setBuildMode(false,false);setupSeedMenu();openMenu();$('l
  const launchURL=new URL(location.href);
  if(launchURL.searchParams.get('start')==='1'){
   if(!hasSave&&parseSeed(launchURL.searchParams.get('seed'))===TOWN.seed)resumeGame();
+  else console.warn('New world launch skipped:',{hasSave,requested:launchURL.searchParams.get('seed'),actual:TOWN.seed});
   launchURL.searchParams.delete('start');try{history.replaceState(null,'',launchURL.href)}catch(e){}
  }
  requestAnimationFrame(frame);

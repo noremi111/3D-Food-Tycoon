@@ -19,7 +19,7 @@ export function createLoop(saved,tier=0){
   data.history.unshift({...data.today,day:data.day});data.history.length=Math.min(7,data.history.length);
   data.elapsed-=DAY_SECONDS;data.day++;data.today=blank(tier);return true
  }
- return {data,record,tick,setOpen:v=>data.open=!!v,snapshot:()=>normalizeLoop(data)}
+ return {data,record,tick,setOpen:v=>data.open=!!v,snapshot:()=>normalizeLoop(data,tier)}
 }
 export function availableFood(shop,rack=0){return (shop.ingredients||0)+(shop.cook>0?1:0)+(shop.ready?1:0)+(shop.held?1:0)+rack}
 export const canAccept=(shop,rack,open)=>open&&shop.powered!==false&&availableFood(shop,rack)>0;

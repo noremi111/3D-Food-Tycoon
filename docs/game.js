@@ -1,18 +1,19 @@
+import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=13.3';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
 import {createKitchenEffects} from './kitchen-effects.js?v=10';
-import {createCityLife} from './city-life.js?v=13.1';
+import {createCityLife} from './city-life.js?v=13.3';
 import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=13.1';
 import {addLandscape} from './landscape.js?v=13.1';
 import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=13.1';
 import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=13.1';
-import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=13.2';
+import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=13.3';
 import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,localToWorld,worldToLocal,worldBounds,sidewalkPoint} from './land-plots.js?v=13.1';
 import {standShell,createPlotWorld} from './stand-world.js?v=13.1';
 import {createCivicWorld,createPowerGame} from './civic-power.js?v=13.2';
 import {INGREDIENT_PRICE,fridgeCapacity,restoreIngredients,maxPurchase,purchaseIngredients,takeIngredients} from './supplies.js?v=12';
 import {TOWN,parseSeed,randomSeed} from './town-layout.js?v=13.1';
-const $=id=>document.getElementById(id),GAME_VERSION='0.13.2',DEBUG_KEY='food-tycoon-debug-mode';
+const $=id=>document.getElementById(id),GAME_VERSION='0.13.3',DEBUG_KEY='food-tycoon-debug-mode';
 let debugMode=false,normalNotice='',noticeUntil=0;
 try{debugMode=localStorage.getItem(DEBUG_KEY)==='1'}catch(e){}
 
@@ -157,9 +158,9 @@ let guestSerial=0,paidSerial=0;
 function tableFor(c){return furniture.filter(t=>t.kind==='table'&&Math.hypot(t.x-c.x,t.z-c.z)<1.9).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]}
 const queue=()=>guests.filter(g=>g.stage==='queue');
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function spawn(){if(queue().length>=RULES.queue||guests.length>=RULES.guests)return;const rig=makeGuest(guestSerial++),group=rig.root;
- const g={group,rig,seat:null,table:null,angle:0,stage:'queue',order:false,paid:false,patience:RULES.patience,wait:0,sale:0,cashIcon:null,timer:0,time:0,mood:'neutral',meal:null,handFood:null,entered:false,route:[],routeIndex:0,waitSpot:null,retry:0};
- group.position.set(0,.12,guestEntry());playerLot.add(group);group.traverse(o=>{if(o.isMesh)tag(o,'Gast','guest',g)});g.cashIcon=saleEffect(group);guests.push(g);say('Ein neuer Gast stellt sich an der Theke an.',null)}
+function spawn(){if(queue().length>=RULES.queue||guests.length>=RULES.guests)return;const id=guestSerial++,rig=makeGuest(id),group=rig.root,name=npcName(TOWN.seed,'player-guest:'+id);
+ const g={group,rig,name,nameTag:attachName(rig,name),seat:null,table:null,angle:0,stage:'queue',order:false,paid:false,patience:RULES.patience,wait:0,sale:0,cashIcon:null,timer:0,time:0,mood:'neutral',meal:null,handFood:null,entered:false,route:[],routeIndex:0,waitSpot:null,retry:0};
+ group.position.set(0,.12,guestEntry());playerLot.add(group);group.traverse(o=>{if(o.isMesh)tag(o,name,'guest',g)});g.cashIcon=saleEffect(group);guests.push(g);say('Ein neuer Gast stellt sich an der Theke an.',null)}
 function queueFront(){const g=queue()[0];if(!g||!g.entered)return null;return distance(g.group.position,queueSlot(0))<.32?g:null}
 function navFree(x,z,seat=null){
  return Math.abs(x)<W()/2-.38&&z>=-1.5&&z<=D()/2-.36&&!restaurantWalls.some(b=>Math.abs(x-b.x)<b.w/2+.24&&Math.abs(z-b.z)<b.d/2+.24)&&!furniture.some(f=>f!==seat&&Math.abs(x-f.x)<(f.kind==='table'?.54:.28)+.23&&Math.abs(z-f.z)<(f.kind==='table'?.54:.28)+.23);
@@ -227,7 +228,7 @@ function startEating(g){
  g.meal=makeBurger(playerLot);g.meal.plate.position.set(g.table.x+dx/l*offset,.975,g.table.z+dz/l*offset);
  if(g.handFood){g.handFood.plate.rotation.x=0;g.handFood.plate.scale.setScalar(.68);g.handFood.plate.children[0].visible=false;g.handFood.plate.visible=false}
 }
-function remove(g){if(g.cashIcon)g.cashIcon.material.dispose();playerLot.remove(g.group);if(g.meal)playerLot.remove(g.meal.plate);guests.splice(guests.indexOf(g),1)}
+function remove(g){disposeName(g.nameTag);if(g.cashIcon)g.cashIcon.material.dispose();playerLot.remove(g.group);if(g.meal)playerLot.remove(g.meal.plate);guests.splice(guests.indexOf(g),1)}
 function beginLeave(g){
  const path=findPath(g,{x:0,z:D()/2-.5},g.seat);
  g.seat=g.table=null;g.waitSpot=null;g.stage='leave';g.timer=0;
@@ -266,7 +267,7 @@ function advanceGuest(g,dt){
  else if(g.stage==='stand'){sit=1-T.MathUtils.smoothstep(g.timer,0,.8);if(g.timer>=.8){if(g.meal){playerLot.remove(g.meal.plate);g.meal=null}beginLeave(g)}}
  const carry=g.paid&&['walk','walkWait','walkStand','waiting','sit'].includes(g.stage)?1:0;
  if(carry&&g.handFood)g.handFood.plate.visible=true;
- poseGuest(g.rig,{time:g.time,walk,sit,eat,mood:g.mood,bite,carry});
+ poseGuest(g.rig,{time:g.time,walk,sit,eat,mood:g.mood,bite,carry});updateName(g.nameTag,px,pz,debugMode);
 }
 const ray=new T.Raycaster(),center=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.13),point=new T.Vector3();
 const marker=new T.Mesh(new T.RingGeometry(.35,.47,24),new T.MeshBasicMaterial({color:0x9effa2,side:T.DoubleSide,depthTest:false}));marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=5;playerLot.add(marker);
@@ -430,7 +431,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
  $('detail').textContent=debugMode?(['Food-Stand','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · ★ '+Math.round(state.reputation)+'/100 · '+guests.length+' Gäste / '+queue().length+' Schlange / '+guests.filter(g=>['waiting','walkWait'].includes(g.stage)).length+' warten · '+state.served+' verkauft · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+' · '+(state.powered===false?'⚠ Strom AUS':'Strom AN')+(power.hasKit()?' · Ausrüstung':'')+' | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':''))+' · Pos '+px.toFixed(1)+', '+pz.toFixed(1):'★ '+Math.round(state.reputation)+' · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+(state.powered===false?' · ⚠ Kein Strom':'');
  renderNotice();
  }
- city.tick(dt,px,pz);rivalActors.tick(dt,px,pz,debugMode);kitchen.tick(dt,state,Math.min(1,Math.hypot(side,forward)));
+ city.tick(dt,px,pz,debugMode);rivalActors.tick(dt,px,pz,debugMode);kitchen.tick(dt,state,Math.min(1,Math.hypot(side,forward)));
  renderer.render(scene,camera);kitchen.render(renderer,camera);
 }
 if(collision(px,pz)){let p=localToWorld(playerSite(),-2,-2.15);px=p.x;pz=p.z;if(collision(px,pz)){p=localToWorld(playerSite(),0,D()/2+1.1);px=p.x;pz=p.z}}

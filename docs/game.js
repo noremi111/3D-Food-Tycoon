@@ -2,7 +2,7 @@ import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=13.3';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
 import {createKitchenEffects} from './kitchen-effects.js?v=10';
-import {createCityLife} from './city-life.js?v=13.3';
+import {createCityLife} from './city-life.js?v=13.4';
 import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=13.1';
 import {addLandscape} from './landscape.js?v=13.1';
 import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=13.1';
@@ -13,7 +13,7 @@ import {standShell,createPlotWorld} from './stand-world.js?v=13.1';
 import {createCivicWorld,createPowerGame} from './civic-power.js?v=13.2';
 import {INGREDIENT_PRICE,fridgeCapacity,restoreIngredients,maxPurchase,purchaseIngredients,takeIngredients} from './supplies.js?v=12';
 import {TOWN,parseSeed,randomSeed} from './town-layout.js?v=13.1';
-const $=id=>document.getElementById(id),GAME_VERSION='0.13.3',DEBUG_KEY='food-tycoon-debug-mode';
+const $=id=>document.getElementById(id),GAME_VERSION='0.13.4',DEBUG_KEY='food-tycoon-debug-mode';
 let debugMode=false,normalNotice='',noticeUntil=0;
 try{debugMode=localStorage.getItem(DEBUG_KEY)==='1'}catch(e){}
 

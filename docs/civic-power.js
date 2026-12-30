@@ -22,7 +22,7 @@ export function createCivicWorld(world,block,record,tag,shops,location){
  wall(0,-4,10,.28);for(const s of [-1,1]){wall(s*4.86,0,.28,8);wall(s*3.13,4,3.74,.28);box(hall,s*3.1,1.9,4.16,1.65,1.35,.055,0x6a969e);box(hall,s*3.1,2.52,4.20,1.8,.12,.08,0xf2e5c7)}
  box(hall,0,3.12,4,2.6,.96,.28,0xe5d6b7);box(hall,0,3.73,0,10.5,.28,8.5,0x566b62);
  for(const s of [-1,1]){const r=box(hall,s*2.6,4.42,0,5.7,.19,8.8,0x8d4e3e);r.rotation.z=-s*.24}
- box(hall,0,4.99,0,.18,.18,8.9,0x70483b);box(hall,0,.07,5,3.2,.15,2.1,0xc4bfb0);sign(hall,'GEMEINDEHAUS',0,3.22,4.17,4.5,.65);
+ box(hall,0,4.99,0,.18,.18,8.9,0x70483b);box(hall,0,.07,5,3.2,.15,2.1,0xc4bfb0);sign(hall,'TOWN HALL',0,3.22,4.17,4.5,.65);
  record(HALL.x,HALL.z,HALL.w,HALL.d,'hall');
  const mapMount=group(hall,-1.7,-3.65);
  // The wooden game-prop chest has decorative, non-functional future item models.
@@ -37,7 +37,7 @@ export function createCivicWorld(world,block,record,tag,shops,location){
  box(gen,0,.12,0,5.5,.24,3.7,0x9ca49a);box(gen,0,1.12,-.42,4.7,1.8,2.3,0xd3a63e);
  box(gen,0,2.08,-.42,4.9,.18,2.4,0x434d45);
  for(let i=0;i<8;i++)box(gen,-2.19+i*.19,1.25,-1.59,.07,1.15,.04,0x414c46);
- sign(gen,'POWER GENERATOR',0,2.48,1.0,4.2,.55);addBlock(GENERATOR,0,-.42,4.7,2.3);record(GENERATOR.x,GENERATOR.z,GENERATOR.w,GENERATOR.d,'generator');
+ sign(gen,'POWER STATION',0,2.48,1.0,4.2,.55);addBlock(GENERATOR,0,-.42,4.7,2.3);record(GENERATOR.x,GENERATOR.z,GENERATOR.w,GENERATOR.d,'generator');
  const plugs=IDS.map((id,i)=>{
   const x=-1.52+i*1.52, socket=group(gen,x,.81),p=box(socket,0,1.22,0,1.27,.68,.18,0x39463f);
   const led=box(socket,0,1.45,.115,.17,.13,.08,0x67d484);led.material=new T.MeshBasicMaterial({color:0x67d484});

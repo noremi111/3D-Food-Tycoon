@@ -37,11 +37,11 @@ export function createPlotWorld(world,land,getShop){
   // Road-facing sign outside the buildable rectangle, on the sidewalk verge.
   const x=-w/2+1.15,z=d/2+.36;
   for(const side of [-1,1])part(g,x+side*.66,.74,z,.095,1.48,.10,0x73543c);
-  const a=sign(g,x,1.43,z+.075,1.75,1.02,['GRUNDSTÜCK '+p.id.slice(1),'FREI · '+LAND_PRICE+' €','Benutzen zum Kaufen'],'#5e7551');
+  const a=sign(g,x,1.43,z+.075,1.75,1.02,['GRUNDSTÜCK '+p.id.slice(1),'FREI · '+LAND_PRICE+' $','Benutzen zum Kaufen'],'#5e7551');
   a.m.userData={label:'Grundstück '+p.id.slice(1),type:'plot',ref:p.id};
   signs.push({p,a,stamp:''});
  }
  function sync(){for(const o of signs){const owner=land.owner(o.p),shop=owner?getShop(owner):null,built=shop?.tier>0,stamp=[owner,built].join(':');if(stamp===o.stamp)continue;o.stamp=stamp;const name=owner==='player'?'Dein Grundstück':shop?.name||owner;
-  o.a.draw(owner?[name,built?'IMBISS ERRICHTET':'BAUPLATZ · '+BUILD_PRICE+' €',built?'BESETZT':'Benutzen zum Bauen']:['GRUNDSTÜCK '+o.p.id.slice(1),'FREI · '+LAND_PRICE+' €','Benutzen zum Kaufen'],owner?(owner==='player'?'#31774a':'#90463e'):'#5e7551');o.a.m.userData.label=owner?(name+(built?' · bebaut':' · Imbiss bauen')):'Grundstück '+o.p.id.slice(1)+' · '+LAND_PRICE+' €';}}
+  o.a.draw(owner?[name,built?'IMBISS ERRICHTET':'BAUPLATZ · '+BUILD_PRICE+' $',built?'BESETZT':'Benutzen zum Bauen']:['GRUNDSTÜCK '+o.p.id.slice(1),'FREI · '+LAND_PRICE+' $','Benutzen zum Kaufen'],owner?(owner==='player'?'#31774a':'#90463e'):'#5e7551');o.a.m.userData.label=owner?(name+(built?' · bebaut':' · Diner bauen')):'Grundstück '+o.p.id.slice(1)+' · '+LAND_PRICE+' $';}}
  sync();return {root,sync}
 }

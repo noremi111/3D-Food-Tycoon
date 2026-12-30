@@ -18,7 +18,8 @@ export function standShell(root,name,color,block){
  for(const x of [-2.4,2.4])for(const z of [-3.65,-.70]){part(root,x,1.42,z,.14,2.68,.14,0xd0d8d6);block(x,z,.14,.14)}
  for(let i=0;i<10;i++){const m=part(root,-2.25+i*.5,2.76,-2.15,.51,.10,3.7,i%2?0xf3e3bb:color);m.rotation.x=-.07}
  part(root,0,2.63,-.23,5.05,.24,.14,color);
- sign(root,0,2.55,-.12,3.25,.68,[name,'HAMBURGERS · OPEN'],'#345c60');
+ part(root,0,2.93,-.33,4.0,.36,.19,0xd9564b);sign(root,0,2.93,-.219,3.88,.34,['HAMBURGERS · OPEN'],'#285a60');
+ sign(root,0,2.55,-.12,3.25,.68,[name,'ROADSIDE STAND'],'#285a60');
  // Standing area markings keep four takeaway guests clear of the queue.
  for(const x of [-2.1,2.15])for(const z of [1.25,2.6])part(root,x,.116,z,.60,.015,.60,0xd7c8aa).raycast=()=>{};
  for(let i=0;i<4;i++)part(root,0,.116,-.18+i*.95,.58,.012,.075,0xd3ac68).raycast=()=>{};

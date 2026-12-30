@@ -114,6 +114,11 @@ function renderNotice(){
  const n=$('notice'),active=debugMode?state.notice:performance.now()<noticeUntil?normalNotice:'';
  if(n.textContent!==(active||''))n.textContent=active||'';n.hidden=!active;
 }
+function renderStats(){
+ $('cash').textContent=state.cash+' €';
+ $('detail').textContent=debugMode?(['Food-Stand','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · ★ '+Math.round(state.reputation)+'/100 · '+guests.length+' Gäste / '+queue().length+' Schlange / '+guests.filter(g=>['waiting','walkWait'].includes(g.stage)).length+' warten · '+state.served+' verkauft · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+' · '+(state.powered===false?'⚠ Strom AUS':'Strom AN')+(power.hasKit()?' · Ausrüstung':'')+' | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':''))+' · Pos '+px.toFixed(1)+', '+pz.toFixed(1):'★ '+Math.round(state.reputation)+' · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+(state.powered===false?' · ⚠ Kein Strom':'');
+ renderNotice();
+}
 function setDebugMode(enabled,persist=true){
  debugMode=!!enabled;document.body.classList.toggle('debug-mode',debugMode);
  $('debugMode').checked=debugMode;
@@ -121,7 +126,7 @@ function setDebugMode(enabled,persist=true){
  if(persist){try{localStorage.setItem(DEBUG_KEY,debugMode?'1':'0')}catch(e){}}
  // Do not surface an old routine message when switching back to normal play.
  if(!debugMode){normalNotice='';noticeUntil=0}
- renderNotice();
+ renderStats();
 }
 function normalTarget(t){
  if(!t?.type)return '';
@@ -351,7 +356,7 @@ function openMenu(){
  seedValue();
  $('menuPlay').focus({preventScroll:true});
 }
-function resumeGame(){setControls(false);menuOpen=false;hasPlayed=true;$('mainMenu').hidden=true;$('hud').hidden=false;resetInput();last=performance.now();save();if(!touch)canvas.focus({preventScroll:true});}
+function resumeGame(){setControls(false);menuOpen=false;hasPlayed=true;$('mainMenu').hidden=true;$('hud').hidden=false;resetInput();last=performance.now();renderStats();save();if(!touch)canvas.focus({preventScroll:true});}
 function seedValue(){
  const seed=parseSeed($('seedInput').value);
  const valid=seed!==null;
@@ -427,9 +432,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
  if(preview){preview.visible=!!p;if(p){preview.position.set(p.x,.12,p.z);preview.rotation.y=rotation;ghostMat.color.setHex(p.valid?0x79ffa4:0xff5555)}}
  hud-=dt;if(hud<=0){hud=.15;const t=target(),label=debugMode?(t?.type==='fridge'?'Kühlschrank · '+state.ingredients+'/'+fridgeCapacity(state.tier)+' Zutaten':t?.label):normalTarget(t);
  $('target').hidden=!label;if(label)$('target').textContent=label;
- $('cash').textContent=state.cash+' €';
- $('detail').textContent=debugMode?(['Food-Stand','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · ★ '+Math.round(state.reputation)+'/100 · '+guests.length+' Gäste / '+queue().length+' Schlange / '+guests.filter(g=>['waiting','walkWait'].includes(g.stage)).length+' warten · '+state.served+' verkauft · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+' · '+(state.powered===false?'⚠ Strom AUS':'Strom AN')+(power.hasKit()?' · Ausrüstung':'')+' | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':''))+' · Pos '+px.toFixed(1)+', '+pz.toFixed(1):'★ '+Math.round(state.reputation)+' · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+(state.powered===false?' · ⚠ Kein Strom':'');
- renderNotice();
+ renderStats();
  }
  city.tick(dt,px,pz,debugMode);rivalActors.tick(dt,px,pz,debugMode);kitchen.tick(dt,state,Math.min(1,Math.hypot(side,forward)));
  renderer.render(scene,camera);kitchen.render(renderer,camera);

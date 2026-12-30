@@ -20,6 +20,7 @@ on:
       - 'docs/stand-world.js'
       - 'docs/civic-power.js'
       - 'docs/supplies.js'
+      - 'docs/save-system.js'
       - '.github/workflows/browser-check.yml'
   workflow_dispatch:
 concurrency:
@@ -54,6 +55,7 @@ jobs:
           node --input-type=module --check < docs/stand-world.js
           node --input-type=module --check < docs/civic-power.js
           node --input-type=module --check < docs/supplies.js
+          node --input-type=module --check < docs/save-system.js
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Launch browser and validate startup
@@ -65,7 +67,7 @@ jobs:
           try {
             const page = await browser.newPage({viewport:{width:800,height:360},hasTouch:true,isMobile:true});
             const errors=[];page.on('pageerror',e=>errors.push(e.message));
-            await page.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
+            await page.goto('http://127.0.0.1:8765/?seed=987654321',{waitUntil:'domcontentloaded'});
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             await page.locator('canvas').waitFor();
             await page.locator('#mainMenu').waitFor();
@@ -253,6 +255,15 @@ jobs:
             if(await page.locator('#mainMenu').isVisible())throw Error('Resume failed');
             const seed=await page.evaluate(()=>JSON.parse(localStorage.getItem('food-tycoon-browser-v1')).townSeed);
             if(!Number.isInteger(seed))throw Error('Town seed not saved');
+            await page.locator('#pauseMenu').tap();
+            await page.locator('#menuSaves').tap();
+            await page.locator('#savePanel').waitFor();
+            page.once('dialog',d=>d.accept('Testwelt A'));
+            await page.locator('#saveSlot1').tap();
+            const firstSlot=await page.evaluate(()=>JSON.parse(localStorage.getItem('food-tycoon-browser-v1-slot-1')));
+            if(firstSlot.name!=='Testwelt A'||firstSlot.data.townSeed!==seed||!firstSlot.data.position||!firstSlot.data.savedAt)throw Error('Manual save failed');
+            await page.locator('#closeSaves').tap();
+            await page.locator('#menuPlay').tap();
             await page.reload({waitUntil:'domcontentloaded'});
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             const restoredSeed=await page.evaluate(async()=> (await import('/town-layout.js?v=13.1')).TOWN.seed);
@@ -276,12 +287,46 @@ jobs:
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             await page.locator('#hud').waitFor({state:'visible',timeout:45000});
             if(await page.locator('#mainMenu').isVisible())throw Error('New game returned to menu');
-            if(await page.locator('#worldStamp').textContent()!=='v0.13.5 · Seed 0')throw Error('New seed stamp incorrect');
+            if(await page.locator('#worldStamp').textContent()!=='v0.14.0 · Seed 0')throw Error('New seed stamp incorrect');
             const chosen=await page.evaluate(async()=>({seed:(await import('/town-layout.js?v=13.1')).TOWN.seed,save:JSON.parse(localStorage.getItem('food-tycoon-browser-v1')).townSeed}));
             if(chosen.seed!==0||chosen.save!==0)throw Error('Selected seed not used or persisted');
             await page.reload({waitUntil:'domcontentloaded'});
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             if(await page.locator('#seedInput').inputValue()!=='0')throw Error('Seed zero lost on reload');
+            await page.locator('#menuSaves').tap();
+            if(!(await page.locator('[data-slot="1"]').textContent()).includes('Testwelt A'))throw Error('Manual save disappeared after New Game');
+            const prior=await page.evaluate(()=>JSON.parse(localStorage.getItem('food-tycoon-browser-v1-previous')));
+            if(prior.data.townSeed!==seed)throw Error('Previous session not archived');
+            page.once('dialog',d=>d.accept('Testwelt B'));
+            await page.locator('#saveSlot2').tap();
+            const second=await page.evaluate(()=>JSON.parse(localStorage.getItem('food-tycoon-browser-v1-slot-2')));
+            if(second.data.townSeed!==0)throw Error('Second slot seed incorrect');
+            const portable=JSON.stringify({...second,name:'Import-Test'});
+            await page.locator('#saveFile').setInputFiles({name:'food-save.json',mimeType:'application/json',buffer:Buffer.from(portable)});
+            await page.locator('[data-slot="3"]').getByText('Import-Test',{exact:false}).waitFor();
+            page.once('dialog',d=>d.accept());
+            await Promise.all([page.waitForURL(u=>u.searchParams.get('seed')===String(seed),{timeout:45000}),page.locator('#loadSlot1').tap()]);
+            await page.locator('#hud').waitFor({state:'visible',timeout:45000});
+            if(!(await page.locator('#worldStamp').textContent()).includes('Seed '+seed))throw Error('Manual load world mismatch');
+            const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('food-tycoon-browser-v1')));
+            if(restored.cash!==firstSlot.data.cash||restored.tier!==firstSlot.data.tier)throw Error('Manual load state mismatch');
+            await page.locator('#pauseMenu').tap();
+            await page.locator('#menuSaves').tap();
+            page.once('dialog',d=>d.accept());
+            await page.locator('#deleteSlot3').tap();
+            if(await page.evaluate(()=>localStorage.getItem('food-tycoon-browser-v1-slot-3'))!==null)throw Error('Delete slot failed');
+            const saveChecks=await page.evaluate(async()=>{
+              const {createSaveStore,ACTIVE_KEY,BACKUP_KEY,freshSave}=await import('/save-system.js?v=14');
+              const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)},s=createSaveStore(storage);
+              s.writeActive(freshSave(0));s.writeActive({...freshSave(0),cash:235});m.set(ACTIVE_KEY,'{broken');
+              if(s.recover().data.cash!==200)throw Error('Backup recovery failed');
+              s.writeSlot(1,{...freshSave(17),cash:345},'Portable');const e=s.importEntry(s.exportEntry(s.readSlot(1)));
+              if(e.name!=='Portable'||e.data.cash!==345)throw Error('Export roundtrip failed');
+              let rejected=false;try{s.importEntry('{"v":1}')}catch(e){rejected=true}if(!rejected)throw Error('Invalid import accepted');
+              const good=s.readActive().cash;try{s.switchActive({...freshSave(10),tier:99})}catch(e){}
+              if(s.readActive().cash!==good)throw Error('Invalid load replaced active save');
+              return {recovery:true,export:true,invalidRejected:true};
+            });console.log('Save system validated:',saveChecks);
             if(errors.length)throw Error(errors.join('; '));
             console.log('Mobile viewport smoke test passed');
           } finally {await browser.close()}

@@ -76,7 +76,7 @@ jobs:
             const economyCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
               const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=16');
-              const {createRivalActors}=await import('/rival-actors.js?v=15');
+              const {createRivalActors}=await import('/rival-actors.js?v=16');
               const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=13.1');
               const land=createLand(),c=createCompetition(null,land),p={id:'player',cash:800,tier:0,decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
               if(PLOTS.length!==6||PLOTS.some(x=>land.owner(x))||c.rivals.some(a=>a.tier!==0))throw Error('Fresh stand game invalid');
@@ -122,7 +122,7 @@ jobs:
               return {rivals:c.snapshot(),claims:land.snapshot(),tasks:[...tasks],sale,standSale};
             });console.log('Competitors validated:',economyCheck);
             const powerCheck=await page.evaluate(async()=>{
-              const {createPowerGame}=await import('/civic-power.js?v=15');
+              const {createPowerGame}=await import('/civic-power.js?v=16');
               const shops=['player','dock','express'].map(id=>({id,name:id,x:0,z:0,rotation:0}));
               const civic={sync(){},socketPoint(){return {x:0,z:0}},cratePoint:{x:0,z:0}};
               const p=createPowerGame(shops,civic,a=>a,()=>false,null,()=>{},()=>{});
@@ -154,7 +154,7 @@ jobs:
             const shopCheck=await page.evaluate(async()=>{
               const {purchaseIngredients,maxPurchase,takeIngredients,fridgeCapacity}=await import('/supplies.js?v=12');
               const {createCompetition}=await import('/competition.js?v=16');
-              const {createPowerGame}=await import('/civic-power.js?v=15');
+              const {createPowerGame}=await import('/civic-power.js?v=16');
               const p={tier:0,cash:17,ingredients:0};
               if(maxPurchase(p)!==3||purchaseIngredients(p,4)||purchaseIngredients(p,1.5)||!purchaseIngredients(p,3)||p.cash!==2||p.ingredients!==3)throw Error('Cash limit failed');
               if(!takeIngredients(p)||p.ingredients!==2||p.cash!==2)throw Error('Fridge withdrawal charged again');

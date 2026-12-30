@@ -466,7 +466,14 @@ function renderBusiness(){
  if(g.dest==='home')destination=localToWorld(playerSite(),0,D()/2+.8);
  if(g.dest==='generator')destination=civic.socketPoint('player');
  if(g.dest==='plot'){const site=land.owned('player')||PLOTS.filter(p=>!land.owner(p)).sort((a,b)=>Math.hypot(a.x-px,a.z-pz)-Math.hypot(b.x-px,b.z-pz))[0];if(site)destination=localToWorld(site,-site.frontWidth/2+1.15,site.frontDepth/2+.8)}
- const nav=$('goalNav');const distance=destination?Math.hypot(destination.x-px,destination.z-pz):0;nav.hidden=!destination||distance<4;
+ const local=worldToLocal(playerSite(),px,pz),atHome=Math.abs(local.x)<W()/2+1&&Math.abs(local.z)<D()/2+1.5;
+ const nav=$('goalNav');const distance=destination?Math.hypot(destination.x-px,destination.z-pz):0;nav.hidden=!destination||distance<4||(g.dest==='home'&&atHome);
+ let action='';
+ if(atHome&&d.open&&state.powered!==false&&g.dest!=='plot'&&availableFood(state,storedFood.length)>0){
+  const guest=queueFront();
+  action=guest&&!guest.order?'Bestellung aufnehmen':state.held==='Burger'?(guest?'Burger ausgeben':'Auf Gast warten / Ablage'):state.held==='Zutaten'?'Zutaten grillen':state.ready?'Burger vom Grill nehmen':state.cook>0?'Grill läuft · '+Math.ceil(state.cook)+' s':storedFood.length?'Burger von der Ablage nehmen':state.ingredients>0?'Zutaten aus Kühlschrank holen':'';
+ }
+ $('goalAction').textContent=action;$('goalAction').hidden=!action;
  if(!nav.hidden){const angle=Math.atan2(-(destination.x-px),-(destination.z-pz))-yaw;$('goalArrow').style.transform='rotate('+(-angle*180/Math.PI)+'deg)';$('goalDistance').textContent=Math.round(distance)+' m'}
 }
 function reportCard(c,title){
@@ -481,6 +488,8 @@ function openBusinessBook(){
  if(document.pointerLockElement===canvas)document.exitPointerLock?.();
  const d=business.data,list=$('ledgerList');list.replaceChildren(reportCard(d.today,'Tag '+d.day+' · laufend'),...d.history.map(x=>reportCard(x,'Tag '+x.day+' · abgeschlossen')));
  $('ledgerGoal').textContent=currentGoal().text;$('ledgerTime').textContent='Tageswechsel in '+Math.ceil((DAY_SECONDS-d.elapsed)/60)+' min · 5 Minuten aktive Spielzeit pro Tag';
+ const ranking=$('ledgerCompetition');ranking.replaceChildren();
+ for(const a of [state,...competition.rivals].sort((a,b)=>b.served-a.served)){const row=document.createElement('div'),name=document.createElement('span'),score=document.createElement('b');name.textContent=a.id==='player'?'Dein Diner':a.name;score.textContent=a.served+' Verkäufe · ★ '+Math.round(a.reputation);row.append(name,score);ranking.append(row)}
  $('ledgerOverlay').hidden=false;save()
 }
 function closeBusinessBook(){bookOpen=false;menuOpen=false;$('ledgerOverlay').hidden=true;resetInput();last=performance.now()}

@@ -487,8 +487,8 @@ function closeBusinessBook(){bookOpen=false;menuOpen=false;$('ledgerOverlay').hi
 function setupBusinessUI(){
  $('businessToggle').onclick=()=>{
   if(menuOpen)return;business.setOpen(!business.data.open);
-  if(!business.data.open){for(const g of [...queue()]){if(!g.paid)beginLeave(g)}}
-  renderBusiness();save();say(business.data.open?'Verkauf geöffnet.':'Verkauf geschlossen.',business.data.open?'Geöffnet':'Geschlossen')
+  if(!business.data.open){for(const g of [...queue()]){if(!g.paid){if(!g.entered){remove(g)}else beginLeave(g)}}}
+  renderBusiness();save();say(business.data.open?'Verkauf geöffnet.':'Verkauf geschlossen.',null)
  };
  $('businessBook').onclick=openBusinessBook;$('ledgerClose').onclick=closeBusinessBook
 }

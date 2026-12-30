@@ -14,6 +14,7 @@ on:
       - 'docs/town-network.js'
       - 'docs/town-layout.js'
       - 'docs/rival-actors.js'
+      - 'docs/npc-names.js'
       - 'docs/land-plots.js'
       - 'docs/stand-world.js'
       - 'docs/civic-power.js'
@@ -43,6 +44,7 @@ jobs:
           node --input-type=module --check < docs/town-network.js
           node --input-type=module --check < docs/town-layout.js
           node --input-type=module --check < docs/rival-actors.js
+          node --input-type=module --check < docs/npc-names.js
           node --input-type=module --check < docs/land-plots.js
           node --input-type=module --check < docs/stand-world.js
           node --input-type=module --check < docs/civic-power.js
@@ -65,7 +67,7 @@ jobs:
             const economyCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
               const {createCompetition,RULES,appeal,review}=await import('/competition.js?v=13.1');
-              const {createRivalActors}=await import('/rival-actors.js?v=13.2');
+              const {createRivalActors}=await import('/rival-actors.js?v=13.3');
               const {createLand,PLOTS,LAND_PRICE,BUILD_PRICE,localToWorld,worldToLocal,worldBounds}=await import('/land-plots.js?v=13.1');
               const land=createLand(),c=createCompetition(null,land),p={id:'player',cash:800,tier:0,decor:0,reputation:50},scene=new T.Scene(),actors=createRivalActors(scene,c.rivals);
               if(PLOTS.length!==6||PLOTS.some(x=>land.owner(x))||c.rivals.some(a=>a.tier!==0))throw Error('Fresh stand game invalid');
@@ -157,6 +159,20 @@ jobs:
               if(createCompetition(c.snapshot()).rivals[0].ingredients!==a.ingredients)throw Error('Inventory save failed');
               return {shopping,bought,returned,sale,cash:a.cash};
             });console.log('Market validated:',shopCheck);
+            const nameCheck=await page.evaluate(async()=>{
+              const {npcName,attachName,updateName,disposeName}=await import('/npc-names.js?v=13.3');
+              const {makeGuest,poseGuest}=await import('/guest-model.js?v=8.3');
+              const rig=makeGuest(1),name=npcName(123,'guest:1'),tag=attachName(rig,name);
+              if(tag.parent!==rig.head||tag.userData.npcName!==name||name!==npcName(123,'guest:1'))throw Error('NPC name identity failed');
+              updateName(tag,0,0,false);if(!tag.visible||tag.material.opacity!==1)throw Error('Nearby name hidden');
+              updateName(tag,100,100,false);if(tag.visible)throw Error('Far name still visible');
+              poseGuest(rig,{time:1,sit:1,mood:'neutral'});
+              updateName(tag,0,0,false);if(!tag.visible||tag.parent!==rig.head)throw Error('Seated name detached');
+              disposeName(tag);if(tag.parent)throw Error('Name tag not disposed');
+              const names=new Set(Array.from({length:200},(_,i)=>npcName(123,'guest:'+i)));
+              if(names.size<180)throw Error('Not enough name variety');
+              return {example:name,distinct:names.size};
+            });console.log('NPC names validated:',nameCheck);
             const handCheck=await page.evaluate(async()=>{
               const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
               const {buildHand,poseHand}=await import('/hand-rig.js?v=8.5');
@@ -235,7 +251,7 @@ jobs:
             await page.locator('#menuNew').tap();
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             await page.locator('#hud').waitFor({state:'visible',timeout:45000});
-            if(await page.locator('#worldStamp').textContent()!=='v0.13.2 · Seed 0')throw Error('New seed stamp incorrect');
+            if(await page.locator('#worldStamp').textContent()!=='v0.13.3 · Seed 0')throw Error('New seed stamp incorrect');
             const chosen=await page.evaluate(async()=>({seed:(await import('/town-layout.js?v=13.1')).TOWN.seed,save:JSON.parse(localStorage.getItem('food-tycoon-browser-v1')).townSeed}));
             if(chosen.seed!==0||chosen.save!==0)throw Error('Selected seed not used or persisted');
             await page.reload({waitUntil:'domcontentloaded'});

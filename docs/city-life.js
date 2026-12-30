@@ -1,10 +1,10 @@
-import {createVehicle} from './vehicle-model.js?v=13.4';
-import {npcName,attachName,updateName} from './npc-names.js?v=13.3';
+import {createVehicle} from './vehicle-model.js?v=15';
+import {npcName,attachName,updateName} from './npc-names.js?v=15';
 import {worldBounds,localToWorld} from './land-plots.js?v=13.1';
 import {TOWN,seeded} from './town-layout.js?v=13.1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {makeGuest,poseGuest} from './guest-model.js?v=4';
-import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=13.1';
+import {makeGuest,poseGuest} from './guest-model.js?v=15';
+import {addShopTrim,makeTreeCrown,addStreetDetails,contactShadow,paveStreet} from './visual-style.js?v=15';
 const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,6);
 const materials=new Map();
 function material(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)}
@@ -31,16 +31,16 @@ function facade(world,x,z,kind,block,rotation=Math.PI,scale=1){
   for(let i of [-3,0,3])part(p,i,5.05,front+.07,1.15,.85,.10,0x52748a);
   sign(p,'BANK',0,4.25,front+.56,2.0,.48,accent[kind]);
  }else if(kind==='market'){
-  part(p,0,3.35,front+.2,w,.65,.30,accent[kind]);sign(p,'SUPERMARKT',0,3.34,front+.39,5.8,.61,accent[kind]);
+  part(p,0,3.35,front+.2,w,.65,.30,accent[kind]);sign(p,'GROCERY',0,3.34,front+.39,5.8,.61,accent[kind]);
   for(let i=0;i<8;i++){const aw=part(p,-3.95+i*1.12,2.61,front+.62,1.12,.10,1.15,i%2?0xf9eacb:0x52855a);aw.rotation.x=.18}
   for(let i of [-3,3]){part(p,i,.58,front+.52,1.6,.65,.8,0x927549);for(let j=0;j<4;j++)part(p,i-.6+j*.4,.94,front+.52,.16,.13,.16,j%2?0xd86445:0x8ca447,sphere)}
  }else if(kind==='cinema'){
-  part(p,0,4.65,front+.22,w,.98,.44,accent[kind]);sign(p,'KINO',0,4.65,front+.47,4.7,.85,0x53334d,0xffd787);
+  part(p,0,4.65,front+.22,w,.98,.44,accent[kind]);part(p,0,5.25,front+.45,1.45,2.05,.45,0xc94d41);sign(p,'MOVIES',0,5.28,front+.70,1.36,.63,0x354c56,0xffdf96);sign(p,'RIALTO',0,4.65,front+.47,4.7,.85,0x53334d,0xffd787);
   part(p,0,3.15,front+.74,7.8,.28,1.50,0x6e3d42);
   for(let i=0;i<11;i++)part(p,-3.65+i*.73,3.06,front+1.43,.07,.07,.07,0xffd786,sphere);
-  for(let i of [-3.1,3.1]){part(p,i,1.62,front+.12,1.16,1.67,.12,0xffdb9c);part(p,i,1.62,front+.20,.97,1.49,.08,0x456b8a);sign(p,i<0?'ABENTEUER':'FILMNACHT',i,1.22,front+.26,.91,.28,0x453850)}
+  for(let i of [-3.1,3.1]){part(p,i,1.62,front+.12,1.16,1.67,.12,0xffdb9c);part(p,i,1.62,front+.20,.97,1.49,.08,0x456b8a);sign(p,i<0?'WESTERN':'MATINEE',i,1.22,front+.26,.91,.28,0x453850)}
  }else{
-  part(p,0,3.37,front+.2,w,.65,.3,accent[kind]);sign(p,'AUTOVERLEIH',0,3.37,front+.39,5.7,.58,accent[kind]);
+  part(p,0,3.37,front+.2,w,.65,.3,accent[kind]);sign(p,'AUTO RENTAL',0,3.37,front+.39,5.7,.58,accent[kind]);
   part(p,0,2.75,front+.55,8.6,.16,1,0x557c9c);
   for(let i of [-2.7,2.7]){part(p,i,1.58,front+.10,2.6,1.8,.16,0x537a92);part(p,i,1.58,front+.20,.07,1.8,.06,0xe8ecdf)}
  }
@@ -58,8 +58,8 @@ function openMarket(world,block,record,site){
  wall(0,-front,w,.24);for(const s of [-1,1]){wall(s*(w/2-.12),0,.24,d);wall(s*2.35,front,2.05,.24)}
  part(p,0,2.69,front,2.65,.62,.24,0xeeddbb);
  part(p,0,3.04,front+.12,w,.52,.33,0x568355);
- sign(p,'SUPERMARKT',0,3.04,front+.30,4.7,.45,0x3c6746);
- sign(p,'GEÖFFNET',1.85,1.35,front+.14,1.15,.37,0x39734b);
+ sign(p,'GROCERY',0,3.04,front+.30,4.7,.45,0x3c6746);
+ sign(p,'OPEN',1.85,1.35,front+.14,1.15,.37,0x39734b);
  for(const s of [-1,1]){part(p,s*2.30,1.60,front+.14,1.45,1.35,.04,0x759ca3);part(p,s*2.30,2.28,front+.17,1.52,.08,.07,0xf5eddb)}
  for(let i=0;i<8;i++){const m=part(p,-2.95+i*.84,2.36,front+.48,.84,.075,.85,i%2?0xf9eacb:0x52855a);m.rotation.x=.15}
  part(p,0,.06,front+.46,2.2,.12,1,0xc1beb1);
@@ -74,8 +74,8 @@ function openMarket(world,block,record,site){
  const desk=solid(0,.52,-1.75,2.8,1.04,.78,0x886a4b);
  const top=part(p,0,1.07,-1.75,2.9,.12,.88,0xe4d1aa);
  const register=part(p,.66,1.24,-1.75,.42,.26,.30,0x405b52);
- const screen=part(p,.66,1.46,-1.87,.36,.19,.08,0x88af8d);
- const label=sign(p,'BURGER-ZUTATEN · 5 €',0,1.75,-1.32,2.62,.46,0x315d43);
+ const screen=part(p,.66,1.46,-1.87,.36,.19,.08,0xe8cda4);for(let i=0;i<5;i++)part(p,.49+i*.075,1.40,-1.64,.045,.03,.065,0xe7e2ca);
+ const label=sign(p,'BURGER SUPPLIES · $5',0,1.75,-1.32,2.62,.46,0x315d43);
  for(const m of [desk,top,register,screen,label])m.userData={type:'market',label:'Kasse · Burger-Zutaten kaufen'};
  record(x,z,site.w,site.d,'market');
  return {root:p,point:localToWorld(site,0,.4)}
@@ -126,7 +126,7 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  }
  batch(world);paveStreet(world,crossings,half,m);
  const market=openMarket(world,block,record,town.services.market);
- const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c],types=['compact','sedan','wagon','van'];
+ const cars=[],people=[],colors=[0x78b5bb,0xf0cd8b,0xc74842,0x9ac4b2,0xf0dbbd,0x3e718c],types=['compact','sedan','wagon','van'];
  const model=i=>types[(i+(town.seed&3))%types.length];
  for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length],model(i)),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-half+7+i*(2*half-14)/(mobile?4:6),.03,m+(dir===1?-1.65:1.65));cars.push(obj)}
  for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(rng()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+rng()*.15);rig.root.position.set(-town.half+2+i*(2*town.half-4)/(mobile?6:10),.13,m+(i%3===0?-5.3:5.3));rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);const name=npcName(town.seed,'pedestrian:'+i),nameTag=attachName(rig,name);people.push({rig,name,nameTag,dir,speed:.83+rng()*.62,time:rng()*7})}

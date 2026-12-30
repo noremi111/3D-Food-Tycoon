@@ -61,13 +61,11 @@ function buildBody(spec,paint){
  for(let j=1;j<7;j++){B.tri(rings[0][0],rings[0][j],rings[0][j+1],paint);const f=rings.at(-1);B.tri(f[0],f[j+1],f[j],paint)}
  // Closed passenger cabin, sloping windscreens, real pillars and separated panes.
  const baseW=half*.90,roofW=half*(style==='van'?.84:.77),by=Y-.005,ty=roof-.065;
- const cabin=[{z:rearBase,w:baseW,y:by},{z:rearTop,w:roofW,y:ty},{z:frontTop,w:roofW,y:ty},{z:frontBase,w:baseW,y:by}];
- const bottom=z=>[z===rearBase||z===frontBase?baseW:baseW,by,z];
  for(const s of [-1,1]){
   const corners=[[-baseW,by,rearBase],[-roofW,ty,rearTop],[-roofW,ty,frontTop],[-baseW,by,frontBase]].map(p=>[Math.abs(p[0])*s,p[1],p[2]]);
   let [a,b,c,d]=corners;
   // Winding differs on opposite sides, while the window strips follow the same profile.
-  if(s<0)B.quad(a,b,c,d,paint);else B.quad(d,c,b,a,paint);
+  if(s<0)B.quad(d,c,b,a,paint);else B.quad(a,b,c,d,paint);
   const cuts=style==='compact'?[0,.49,1]:[0,.31,.64,1];
   for(let j=0;j<cuts.length-1;j++){
    const l=cuts[j],h=cuts[j+1],p=[lerp(a,d,l),lerp(a,d,h),lerp(b,c,h),lerp(b,c,l)];
@@ -83,6 +81,7 @@ function buildBody(spec,paint){
   B.cub(s*(half+.055),Y+.09,frontBase-.18,.16,.055,.10,trim);
   B.cub(s*(half+.15),Y+.11,frontBase-.18,.18,.12,.19,paint,0,s*.12,0);
   B.cub(s*(half+.15),Y+.11,frontBase-.28,.145,.085,.014,0x8097a0);
+  for(const z of style==='compact'?[-.28]:[-.45,.65]){if(Math.abs(z)<axle-arch-.07)B.cub(s*(half+.003),Y-.28,z,.012,.34,.018,shade(paint,.66))}
   // Side skirts lie between the wheel arches, never across the wheel openings.
   B.cub(s*(half-.035),.265,0,.09,.08,2*(axle-arch-.045),shade(paint,.58));
  }

@@ -43,7 +43,7 @@ export function sideStreets(world,block,record,town=TOWN){
 export function createRivalBuildings(world,rivals){
  const roots=rivals.map(a=>{const root=group(world,a.x,0,a.z);root.rotation.y=a.rotation;return {a,root,tier:0,stamp:''}});
  function rebuild(o){
-  const {a,root}=o;root.traverse(m=>{if(m.userData.ownedSign){m.material.map.dispose();m.material.dispose();m.geometry.dispose()}});disposeVisuals(root);root.clear();
+  const {a,root}=o;disposeVisuals(root);root.clear();
   root.position.set(a.x,0,a.z);root.rotation.y=a.rotation;
   const {w,d}=dimensions(a.tier),front=d/2,h=3.45;
   if(a.tier===0){standShell(root,a.name,a.color,()=>{});part(root,0,.65,-1.30,2.9,1.05,.8,0xe2d6c3);part(root,0,1.22,-1.30,3.0,.10,.9,0xffeed0);const gp=STAND.grill,fp=STAND.fridge;part(root,gp.x,.58,gp.z,.95,.94,.70,0xe2d6c3);part(root,gp.x,1.105,gp.z,.95,.13,.70,0x303d3d);part(root,fp.x,.72,fp.z,.78,1.20,.7,0xb4c7c9);part(root,fp.x,.78,fp.z+.36,.10,.35,.08,0x53676e);part(root,2.13,.65,-1.30,1.15,1.05,.85,0x647873);o.stamp=[a.tier,a.tables,a.seats,a.decor].join(':');return}
@@ -106,8 +106,8 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
   for(const a of rivals){const s=dimensions(a.tier),b=worldBounds(a,0,0,s.w,s.d);rect(b.x,b.z,b.w,b.d,'#f1d5bc','#bd433e')}
   c.font='bold 11px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText(playerTier()===0?'DEIN STAND':'DEIN DINER',X(pl.x),Z(pl.z-pb.d/2)-9);
   c.fillStyle='#9e342c';for(const a of rivals)c.fillText(a.name,X(a.x),Z(a.z-worldBounds(a,0,0,dimensions(a.tier).w,dimensions(a.tier).d).d/2)-9);
-  c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Hauptstraße',X(0),Z(TOWN.mainZ)+5);
-  for(const [i,x] of CROSSINGS.entries()){const name=i?'Oststraße':'Weststraße';{c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}}
+  c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Main Street',X(0),Z(TOWN.mainZ)+5);
+  for(const [i,x] of CROSSINGS.entries()){const name=i?'East Street':'West Street';{c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}}
   c.textAlign='left';c.fillStyle='#345c60';c.font='bold 21px system-ui';c.fillText('N ↑',x0+12,y0+28);
   c.fillStyle='#344d4a';c.font='bold 25px system-ui';c.fillText('KONKURRENZ',745,139);
   c.font='bold 20px system-ui';c.fillStyle='#278b50';c.fillText('Dein Ansehen: '+Math.round(playerReputation())+'/100 · Strom '+(playerPowered()?'AN':'AUS'),745,105);

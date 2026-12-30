@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {localToWorld,worldToLocal,worldBounds} from './land-plots.js?v=13.1';
 import {TOWN} from './town-layout.js?v=13.1';
-import {dimensions} from './competition.js?v=15';
+import {dimensions} from './competition.js?v=16';
 import {maxPurchase,purchaseIngredients} from './supplies.js?v=12';
 export const HALL=TOWN.services.hall, GENERATOR=TOWN.generator;
 const IDS=['player','dock','express'], COLORS=[0x4ab781,0x5698db,0xd66a50];

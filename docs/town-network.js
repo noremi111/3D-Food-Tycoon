@@ -1,9 +1,9 @@
 import {TOWN} from './town-layout.js?v=13.1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=13.1';
+import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=15';
 import {createHouse,makeTreeCrown,mat,PAL,retroDinerTrim,retroWallbox,disposeVisuals} from './visual-style.js?v=15';
 import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE,worldBounds} from './land-plots.js?v=13.1';
-import {standShell} from './stand-world.js?v=13.1';
+import {standShell} from './stand-world.js?v=15';
 const cube=new T.BoxGeometry(1,1,1);
 function part(p,x,y,z,w,h,d,c,kind='matte'){const m=new T.Mesh(cube,mat(c,kind));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
 function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -101,10 +101,10 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
   for(const b of buildings)rect(b.x,b.z,b.w,b.d,b.name==='Wohnhaus'?'#c5b49b':'#9dabad');
   c.textAlign='center';c.font='bold 11px system-ui';c.fillStyle='#384c4a';for(const b of buildings){const names={bank:'Bank',market:'Markt',cinema:'Kino',rental:'Autoverleih',hall:'Gemeindehaus',generator:'Generator'};if(names[b.name])c.fillText(names[b.name],X(b.x),Z(b.z)+4)}
   for(const t of TOWN.trees)rect(t.x,t.z,1.8,1.8,'#748e65');for(const x of [-TOWN.half-1,TOWN.half+1])rect(x,TOWN.mainZ,3,10.8,'#454e50');
-  if(land)for(const p of PLOTS){const owner=land.owner(p);rect(p.x,p.z,p.w,p.d,'#a9b98b',owner==='player'?'#278b50':owner?'#bd433e':'#8c805b');c.fillStyle='#44513b';c.font='bold 11px system-ui';c.textAlign='center';c.fillText(p.id.toUpperCase()+(owner?'':' · 300 €'),X(p.x),Z(p.z)+p.d*scale/2-5)}
+  if(land)for(const p of PLOTS){const owner=land.owner(p);rect(p.x,p.z,p.w,p.d,'#a9b98b',owner==='player'?'#278b50':owner?'#bd433e':'#8c805b');c.fillStyle='#44513b';c.font='bold 11px system-ui';c.textAlign='center';c.fillText(p.id.toUpperCase()+(owner?'':' · 300 $'),X(p.x),Z(p.z)+p.d*scale/2-5)}
   const pd=dimensions(playerTier()),pl=playerLocation(),pb=worldBounds(pl,0,0,pd.w,pd.d);rect(pb.x,pb.z,pb.w,pb.d,'#e8dcc5','#278b50');
   for(const a of rivals){const s=dimensions(a.tier),b=worldBounds(a,0,0,s.w,s.d);rect(b.x,b.z,b.w,b.d,'#f1d5bc','#bd433e')}
-  c.font='bold 11px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText(playerTier()===0?'DEIN STAND':'DEIN IMBISS',X(pl.x),Z(pl.z-pb.d/2)-9);
+  c.font='bold 11px system-ui';c.fillStyle='#1f7542';c.textAlign='center';c.fillText(playerTier()===0?'DEIN STAND':'DEIN DINER',X(pl.x),Z(pl.z-pb.d/2)-9);
   c.fillStyle='#9e342c';for(const a of rivals)c.fillText(a.name,X(a.x),Z(a.z-worldBounds(a,0,0,dimensions(a.tier).w,dimensions(a.tier).d).d/2)-9);
   c.fillStyle='#53615c';c.font='bold 15px system-ui';c.fillText('Hauptstraße',X(0),Z(TOWN.mainZ)+5);
   for(const [i,x] of CROSSINGS.entries()){const name=i?'Oststraße':'Weststraße';{c.save();c.translate(X(x),Z(-25));c.rotate(-Math.PI/2);c.fillText(name,0,5);c.restore()}}
@@ -113,9 +113,9 @@ export function makeTownMap(shell,w,d,buildings,rivals,playerTier,tag,playerRepu
   c.font='bold 20px system-ui';c.fillStyle='#278b50';c.fillText('Dein Ansehen: '+Math.round(playerReputation())+'/100 · Strom '+(playerPowered()?'AN':'AUS'),745,105);
   let y=182;for(const a of rivals){
    c.fillStyle='#bd433e';c.fillRect(745,y-19,13,22);c.fillStyle='#5e3530';c.font='bold 24px system-ui';c.fillText(a.name,767,y);
-   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of [(a.tier===0?'Stand':'Stufe '+a.tier)+'  ·  '+a.cash+' €','Ansehen: '+Math.round(reputation(a.reputation))+'/100','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Strom: '+(a.powered===false?'AUS':'AN')+' · Zutaten: '+(a.ingredients||0)+'/'+(a.tier===0?4:15)]){y+=31;c.fillText(line,745,y)}y+=40
+   c.font='19px system-ui';c.fillStyle='#344d4a';for(const line of [(a.tier===0?'Stand':'Stufe '+a.tier)+'  ·  '+a.cash+' $','Ansehen: '+Math.round(reputation(a.reputation))+'/100','Verkäufe: '+a.served,'Sitzplätze: '+a.seats+'  ·  Deko: '+a.decor,'Strom: '+(a.powered===false?'AUS':'AN')+' · Zutaten: '+(a.ingredients||0)+'/'+(a.tier===0?4:15)]){y+=31;c.fillText(line,745,y)}y+=40
   }
-  c.fillStyle='#278b50';c.fillRect(745,620,15,15);c.fillStyle='#344d4a';c.font='19px system-ui';c.fillText('Eigener Imbiss',770,634);c.fillStyle='#bd433e';c.fillRect(745,655,15,15);c.fillStyle='#344d4a';c.fillText('Konkurrenz',770,669);
+  c.fillStyle='#278b50';c.fillRect(745,620,15,15);c.fillStyle='#344d4a';c.font='19px system-ui';c.fillText('Eigener Diner',770,634);c.fillStyle='#bd433e';c.fillRect(745,655,15,15);c.fillStyle='#344d4a';c.fillText('Konkurrenz',770,669);
   c.fillStyle='#59665d';c.font='17px system-ui';c.fillText('Benutzen: Karte vergrößern',745,727);
   tex.needsUpdate=true
  }

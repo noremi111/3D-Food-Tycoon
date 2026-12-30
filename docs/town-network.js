@@ -1,7 +1,7 @@
 import {TOWN} from './town-layout.js?v=13.1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {CROSSINGS,dimensions,RULES,tablePosition,seatPosition,plantPosition,grillPosition,reputation} from './competition.js?v=13.1';
-import {createHouse,makeTreeCrown,mat,PAL} from './visual-style.js?v=9';
+import {createHouse,makeTreeCrown,mat,PAL,retroDinerTrim,retroWallbox,disposeVisuals} from './visual-style.js?v=15';
 import {PLOTS,STAND,overlapsPlot,LAND_PRICE,BUILD_PRICE,worldBounds} from './land-plots.js?v=13.1';
 import {standShell} from './stand-world.js?v=13.1';
 const cube=new T.BoxGeometry(1,1,1);
@@ -43,11 +43,13 @@ export function sideStreets(world,block,record,town=TOWN){
 export function createRivalBuildings(world,rivals){
  const roots=rivals.map(a=>{const root=group(world,a.x,0,a.z);root.rotation.y=a.rotation;return {a,root,tier:0,stamp:''}});
  function rebuild(o){
-  const {a,root}=o;root.traverse(m=>{if(m.userData.ownedSign){m.material.map.dispose();m.material.dispose();m.geometry.dispose()}});root.clear();
+  const {a,root}=o;root.traverse(m=>{if(m.userData.ownedSign){m.material.map.dispose();m.material.dispose();m.geometry.dispose()}});disposeVisuals(root);root.clear();
   root.position.set(a.x,0,a.z);root.rotation.y=a.rotation;
   const {w,d}=dimensions(a.tier),front=d/2,h=3.45;
-  if(a.tier===0){standShell(root,a.name,a.color,()=>{});part(root,0,.65,-1.30,2.9,1.05,.8,0xb38150);part(root,0,1.22,-1.30,3.0,.10,.9,0xe7d2ab);const gp=STAND.grill,fp=STAND.fridge;part(root,gp.x,.58,gp.z,.95,.94,.70,0xb38150);part(root,gp.x,1.105,gp.z,.95,.13,.70,0x303d3d);part(root,fp.x,.72,fp.z,.78,1.20,.7,0xb4c7c9);part(root,fp.x,.78,fp.z+.36,.10,.35,.08,0x53676e);part(root,2.13,.65,-1.30,1.15,1.05,.85,0x647873);o.stamp=[a.tier,a.tables,a.seats,a.decor].join(':');return}
-  part(root,0,.06,0,w,.12,d,0xc0ad95);
+  if(a.tier===0){standShell(root,a.name,a.color,()=>{});part(root,0,.65,-1.30,2.9,1.05,.8,0xe2d6c3);part(root,0,1.22,-1.30,3.0,.10,.9,0xffeed0);const gp=STAND.grill,fp=STAND.fridge;part(root,gp.x,.58,gp.z,.95,.94,.70,0xe2d6c3);part(root,gp.x,1.105,gp.z,.95,.13,.70,0x303d3d);part(root,fp.x,.72,fp.z,.78,1.20,.7,0xb4c7c9);part(root,fp.x,.78,fp.z+.36,.10,.35,.08,0x53676e);part(root,2.13,.65,-1.30,1.15,1.05,.85,0x647873);o.stamp=[a.tier,a.tables,a.seats,a.decor].join(':');return}
+  part(root,0,.06,0,w,.12,d,0xfff3dc);
+  const tiles=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color:0xffffff}),w*d);const tile=new T.Object3D();let index=0;
+  for(let i=0;i<w;i++)for(let j=0;j<d;j++){tile.position.set(-w/2+i+.5,.123,-d/2+j+.5);tile.scale.set(.978,.018,.978);tile.updateMatrix();tiles.setMatrixAt(index,tile.matrix);tiles.setColorAt(index++,new T.Color((i+j)%2?0x2f3438:0xfff3dc))}tiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true;tiles.computeBoundingSphere();tiles.userData.ownedTile=true;root.add(tiles);
   part(root,0,h/2,-d/2,w,h,.25,0xe7d7b8);
   for(const s of [-1,1]){part(root,s*w/2,h/2,0,.25,h,d,0xe7d7b8);const f=(w-2.0)/2,xx=s*(f/2+1);
    part(root,xx,.42,front,f,.84,.22,a.color);part(root,xx,2.94,front,f,.95,.25,0xe7d7b8);
@@ -55,16 +57,16 @@ export function createRivalBuildings(world,rivals){
    for(let j=0;j<=Math.ceil(f/1.5);j++)part(root,xx-f/2+j*f/Math.ceil(f/1.5),1.65,front,.075,1.7,.16,0xf2e5c9);
   }
   part(root,0,h+.1,0,w+.4,.22,d+.4,a.color);part(root,0,3.15,front,w+.2,.43,.22,a.color);
-  for(let i=0;i<Math.floor(w/.55);i++){const m=part(root,-w/2+.28+i*.55,2.6,front+.55,.55,.09,1.10,i%2?0xf0dfbb:a.color);m.rotation.x=.14}
-  label(root,[a.name,'BURGER · IMBISS'],0,3.13,front+.15,Math.min(w-1,5.8),.8,a.id==='dock'?'#345c60':'#8c4437');
+  part(root,0,2.60,front+.55,w+.18,.13,1.08,0xffefd4);part(root,0,2.59,front+1.10,w+.24,.20,.09,a.color);
+  retroDinerTrim(root,w,d,a.color,a.name.toUpperCase());retroWallbox(root,w,d);
   part(root,0,.035,front+.6,1.8,.07,1.05,0x9b8e73);
   // Interior silhouettes and paid-for furniture, visible through the shop windows.
-  part(root,0,.65,-1.25,3.0,1.05,.8,0xb38150);part(root,0,1.22,-1.25,3.1,.10,.9,0xe7d2ab);
+  part(root,0,.65,-1.25,3.0,1.05,.8,0xe2d6c3);part(root,0,1.22,-1.25,3.1,.10,.9,0xffeed0);
   const gp=grillPosition(a.tier);part(root,gp.x,.61,gp.z,1.5,.96,1.1,0x687976);part(root,gp.x,1.11,gp.z,1.5,.10,1.1,0x303d3d);for(let i=0;i<7;i++)part(root,gp.x-.58+i*.19,1.17,gp.z,.025,.025,.9,0x929d9e);
   part(root,-3.9,1.11,gp.z,1.25,2,1.05,0xb4c7c9);part(root,-3.9,1.42,gp.z+.54,.11,.44,.10,0x53676e);
   part(root,2.13,.56,-1.25,1.15,.88,.85,0x647873);part(root,2.13,1.04,-1.25,1.23,.10,.93,0xc0cfcb);
-  for(let i=0;i<a.tables;i++){const {x,z}=tablePosition(i);part(root,x,.89,z,1.05,.10,1.05,0xb38150);part(root,x,.47,z,.12,.8,.12,0x805a3b)}
-  for(let i=0;i<a.seats;i++){const {x,z}=seatPosition(i);part(root,x,.52,z,.50,.11,.50,a.color);part(root,x,.29,z,.09,.43,.09,0x805a3b)}
+  for(let i=0;i<a.tables;i++){const {x,z}=tablePosition(i);part(root,x,.89,z,1.05,.10,1.05,0xe2d6c3);part(root,x,.47,z,.12,.8,.12,0xbac7c8)}
+  for(let i=0;i<a.seats;i++){const {x,z}=seatPosition(i);part(root,x,.52,z,.50,.11,.50,a.color);part(root,x,.29,z,.09,.43,.09,0xbac7c8)}
   for(let i=0;i<a.decor;i++){const {x,z}=plantPosition(i,a.tier);part(root,x,.32,z,.40,.42,.40,0xb77854);const g=group(root,x,.32,z);makeTreeCrown(g,i%4,.28)}
   o.tier=a.tier;o.stamp=[a.tier,a.tables,a.seats,a.decor].join(':');
  }

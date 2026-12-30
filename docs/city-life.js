@@ -1,3 +1,4 @@
+import {npcName,attachName,updateName} from './npc-names.js?v=13.3';
 import {worldBounds,localToWorld} from './land-plots.js?v=13.1';
 import {TOWN,seeded} from './town-layout.js?v=13.1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -132,13 +133,13 @@ export function createCityLife(scene,world,block,house,mobile,crossings=[],recor
  const market=openMarket(world,block,record,town.services.market);
  const cars=[],people=[],colors=[0x4c7ea2,0xe3b659,0xb84941,0x95aaa5,0xe6ded0,0x456b5c];
  for(let i=0;i<(mobile?4:6);i++){const obj=car(moving,colors[i%colors.length]),dir=i%2?1:-1;obj.dir=dir;obj.speed=dir===1?6.2:5.6;obj.g.rotation.y=dir*Math.PI/2;obj.g.position.set(-half+7+i*(2*half-14)/(mobile?4:6),.03,m+(dir===1?-1.65:1.65));cars.push(obj)}
- for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(rng()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+rng()*.15);rig.root.position.set(-town.half+2+i*(2*town.half-4)/(mobile?6:10),.13,m+(i%3===0?-5.3:5.3));rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);people.push({rig,dir,speed:.83+rng()*.62,time:rng()*7})}
+ for(let i=0;i<(mobile?6:10);i++){const rig=makeGuest(12+i+Math.floor(rng()*8)),dir=i%2?1:-1;rig.root.scale.setScalar(.91+rng()*.15);rig.root.position.set(-town.half+2+i*(2*town.half-4)/(mobile?6:10),.13,m+(i%3===0?-5.3:5.3));rig.root.rotation.y=dir*Math.PI/2;moving.add(rig.root);const name=npcName(town.seed,'pedestrian:'+i),nameTag=attachName(rig,name);people.push({rig,name,nameTag,dir,speed:.83+rng()*.62,time:rng()*7})}
  const sideCars=[];
  for(let i=0;i<crossings.length;i++){const c=car(moving,colors[(i+2)%colors.length]);c.x=crossings[i];c.z=town.minZ+4+i*13;c.dir=1;c.speed=4.2;c.pause=0;c.stopped=false;sideCars.push(c)}
- function tick(dt,px,pz){
+ function tick(dt,px,pz,debug=false){
   for(const c of sideCars){if(c.pause>0)c.pause-=dt;else{const stop=m+(c.dir===1?-5.4:5.4);if(!c.stopped&&Math.abs(c.z-stop)<.27){c.pause=2.6;c.stopped=true}else c.z+=c.dir*c.speed*dt;if(c.z>town.maxZ-2||c.z<town.minZ+2){c.z=Math.max(town.minZ+2,Math.min(town.maxZ-2,c.z));c.dir*=-1;c.stopped=false}if(Math.abs(c.z-m)>9)c.stopped=false}c.g.position.set(c.x+c.dir*1.65,.03,c.z);c.g.rotation.y=c.dir===1?0:Math.PI;c.g.visible=Math.hypot(c.g.position.x-px,c.z-pz)<65;if(c.g.visible&&c.pause<=0)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
   for(const c of cars){const p=c.g.position;p.x+=c.dir*c.speed*dt;if(p.x>half-1)p.x=-half+1;if(p.x<-half+1)p.x=half-1;c.g.visible=Math.hypot(p.x-px,p.z-pz)<65;if(c.g.visible)for(const w of c.wheels)w.rotation.x+=dt*c.speed/.26}
-  for(const o of people){const p=o.rig.root.position;p.x+=o.dir*o.speed*dt;if(p.x>town.half-1)p.x=-town.half+1;if(p.x<-town.half+1)p.x=town.half-1;o.time+=dt;o.rig.root.visible=Math.hypot(p.x-px,p.z-pz)<35;if(o.rig.root.visible)poseGuest(o.rig,{time:o.time,walk:1,mood:'neutral'})}
+  for(const o of people){const p=o.rig.root.position;p.x+=o.dir*o.speed*dt;if(p.x>town.half-1)p.x=-town.half+1;if(p.x<-town.half+1)p.x=town.half-1;o.time+=dt;o.rig.root.visible=Math.hypot(p.x-px,p.z-pz)<35;if(o.rig.root.visible){poseGuest(o.rig,{time:o.time,walk:1,mood:'neutral'});updateName(o.nameTag,px,pz,debug)}}
  }
  return {tick,market};
 }

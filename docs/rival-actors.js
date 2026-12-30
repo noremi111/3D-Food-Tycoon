@@ -1,9 +1,9 @@
 import {TOWN} from './town-layout.js?v=13.1';
-import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=13.3';
+import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=15';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
+import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=15';
 import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=13.1';
-import {mat} from './visual-style.js?v=9';
+import {mat} from './visual-style.js?v=15';
 const cube=new T.BoxGeometry(1,1,1);
 const ball=new T.SphereGeometry(1,8,6);
 function part(p,x,y,z,w,h,d,c,geo=cube){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
@@ -26,14 +26,14 @@ export function updateSale(s,t){s.visible=t>0;if(t>0){s.position.y=2.40+(2.2-t)*
 const taskLabel={order:'Bestellung aufnehmen',serve:'Burger ausgeben',grill:'Burger vorbereiten',build:'Möbel platzieren'};
 const buildLabel={table:'Tisch platzieren',chair:'Stuhl platzieren',plant:'Deko platzieren',expand:'Restaurant ausbauen'};
 function operator(parent,a,index){
- const rig=makeGuest(40+index);parent.add(rig.root);
+ const rig=makeGuest(40+index,true);parent.add(rig.root);
  // Signature apron and chef's cap distinguish the owner from ordinary guests.
  const torso=rig.torso;
  part(torso,0,.15,.145,.32,.38,.025,a.color);
  part(torso,0,-.045,.148,.35,.15,.035,a.color);
- part(torso,0,.40,.12,.17,.13,.025,0xf6e6c8);
+ part(torso,0,.40,.12,.17,.13,.025,0xf6e6c8);part(torso,0,.35,.17,.18,.052,.025,0xa53d37);
  part(rig.head,0,.42,-.01,.22,.07,.19,0xf5ebd7,ball);
- for(const x of [-.105,0,.105])part(rig.head,x,.48,-.01,.105,.10,.13,0xf5ebd7,ball);
+ part(rig.head,0,.49,-.01,.16,.075,.17,0xf5ebd7,ball);part(rig.head,0,.45,.12,.19,.035,.075,a.color);
  const nameTag=attachName(rig,a.owner,true);const sign=sprite(rig.root,a.owner+' · Inhaber');sign.position.y=2.64;sign.visible=false;
  const meal=makeBurger(rig.arms[0].fore);meal.plate.position.set(0,-.245,.04);meal.plate.scale.setScalar(.80);meal.plate.rotation.x=1.52;
  meal.plate.children[0].visible=false;meal.plate.visible=false;

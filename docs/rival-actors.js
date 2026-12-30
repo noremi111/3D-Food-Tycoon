@@ -1,3 +1,5 @@
+import {TOWN} from './town-layout.js?v=13.1';
+import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=13.3';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
 import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=13.1';
@@ -20,7 +22,7 @@ function sprite(p,text,type='task'){
  const s=new T.Sprite(new T.SpriteMaterial({map:badgeTexture(text,type),transparent:true,depthTest:true,depthWrite:false}));s.scale.set(type==='money'?1.25:1.75,type==='money'?.31:.44,1);s.position.set(0,2.1,0);p.add(s);return s
 }
 export function saleEffect(p){const s=sprite(p,'+'+RULES.burger+' €','money');s.visible=false;return s}
-export function updateSale(s,t){s.visible=t>0;if(t>0){s.position.y=2.04+(2.2-t)*.25;s.material.opacity=Math.min(1,t/.35)}}
+export function updateSale(s,t){s.visible=t>0;if(t>0){s.position.y=2.40+(2.2-t)*.25;s.material.opacity=Math.min(1,t/.35)}}
 const taskLabel={order:'Bestellung aufnehmen',serve:'Burger ausgeben',grill:'Burger vorbereiten',build:'Möbel platzieren'};
 const buildLabel={table:'Tisch platzieren',chair:'Stuhl platzieren',plant:'Deko platzieren',expand:'Restaurant ausbauen'};
 function operator(parent,a,index){
@@ -32,18 +34,18 @@ function operator(parent,a,index){
  part(torso,0,.40,.12,.17,.13,.025,0xf6e6c8);
  part(rig.head,0,.42,-.01,.22,.07,.19,0xf5ebd7,ball);
  for(const x of [-.105,0,.105])part(rig.head,x,.48,-.01,.105,.10,.13,0xf5ebd7,ball);
- const sign=sprite(rig.root,a.owner+' · Inhaber');sign.position.y=2.35;
+ const nameTag=attachName(rig,a.owner,true);const sign=sprite(rig.root,a.owner+' · Inhaber');sign.position.y=2.64;sign.visible=false;
  const meal=makeBurger(rig.arms[0].fore);meal.plate.position.set(0,-.245,.04);meal.plate.scale.setScalar(.80);meal.plate.rotation.x=1.52;
  meal.plate.children[0].visible=false;meal.plate.visible=false;
  const tool=group(rig.arms[0].fore,0,-.24,.03);part(tool,0,0,0,.032,.17,.035,0x765741);part(tool,0,-.115,0,.09,.08,.025,0xb6c1be);tool.visible=false;
- return {rig,sign,meal,tool,last:''}
+ return {rig,nameTag,sign,meal,tool,last:''}
 }
-function visitor(parent,id){
- const rig=makeGuest(id+60);parent.add(rig.root);const cash=saleEffect(rig.root);
+function visitor(parent,id,name){
+ const rig=makeGuest(id+60);parent.add(rig.root);const nameTag=attachName(rig,name),cash=saleEffect(rig.root);
  const handFood=makeBurger(rig.arms[0].fore);handFood.plate.position.set(0,-.245,.04);handFood.plate.scale.setScalar(.76);handFood.plate.rotation.x=1.52;handFood.plate.visible=false;
- return {rig,cash,handFood,meal:null}
+ return {rig,nameTag,cash,handFood,meal:null}
 }
-function destroyVisitor(v){v.rig.root.removeFromParent();v.cash.material.dispose();if(v.meal)v.meal.plate.removeFromParent()}
+function destroyVisitor(v){disposeName(v.nameTag);v.rig.root.removeFromParent();v.cash.material.dispose();if(v.meal)v.meal.plate.removeFromParent()}
 export function createRivalActors(scene,rivals){
  const shops=rivals.map((a,i)=>{const root=group(scene,a.x,0,a.z);root.rotation.y=a.rotation;
   const owner=operator(root,a,i);const grill=group(root);const food=makeBurger(grill);food.plate.scale.setScalar(.94);const clock=sprite(grill,'Grill');clock.position.set(0,.65,0);clock.scale.set(.85,.21,1);
@@ -68,14 +70,14 @@ export function createRivalActors(scene,rivals){
    }
    owner.meal.plate.visible=t?.kind==='serve';owner.tool.visible=t?.kind==='grill'&&working;
    const label=a.excursion?a.excursion.label:a.powered===false?'Stromausfall':t?(t.kind==='build'?buildLabel[t.plan.kind]:taskLabel[t.kind]):a.cook>0?'Burger grillt':'Bereit';
-   owner.sign.visible=debug;
-   if(debug&&label!==owner.last){owner.last=label;owner.sign.material.map=badgeTexture(a.owner+' · '+label,'task');owner.sign.material.needsUpdate=true}
+   updateName(owner.nameTag,px,pz,debug);owner.sign.visible=debug&&owner.nameTag.visible;
+   if(debug&&label!==owner.last){owner.last=label;owner.sign.material.map=badgeTexture(label,'task');owner.sign.material.needsUpdate=true}
    const gp=grillPosition(a.tier);s.grill.position.set(gp.x,1.14,gp.z);s.food.plate.visible=a.cook>0||a.stock>0;
    s.food.food.scale.setScalar(a.cook>0?.83:1);
    s.clock.visible=debug&&a.cook>0&&a.powered!==false;
    const clockText='Grill '+Math.ceil(a.cook)+' s';if(debug&&a.cook>0&&clockText!==s.lastClock){s.lastClock=clockText;s.clock.material.map=badgeTexture(clockText,'task');s.clock.material.needsUpdate=true}
    for(const g of a.customers){
-    let v=s.visitors.get(g.id);if(!v){v=visitor(root,g.id+(a.id==='dock'?0:100));s.visitors.set(g.id,v)}
+    let v=s.visitors.get(g.id);if(!v){v=visitor(root,g.id+(a.id==='dock'?0:100),npcName(TOWN.seed,a.id+'-guest:'+g.id));s.visitors.set(g.id,v)}
     v.rig.root.position.set(g.x,.12,g.z);v.rig.root.rotation.y=g.angle;
     const seated=g.stage==='eat'||g.stage==='sit'||g.stage==='stand',sit=g.stage==='eat'?1:g.stage==='sit'?T.MathUtils.smoothstep(g.timer,0,.8):g.stage==='stand'?1-T.MathUtils.smoothstep(g.timer,0,.8):0;
     const eating=g.stage==='eat'||g.stage==='eatStand',bite=eating?Math.max(0,Math.sin(g.timer*3.1)):0,carry=g.paid&&!seated&&!eating&&g.stage!=='leave';
@@ -85,7 +87,7 @@ export function createRivalActors(scene,rivals){
     if(eating&&g.seat>=0){if(!v.meal){const p=seatPosition(g.seat);v.meal=makeBurger(root);v.meal.plate.position.set(p.table.x,.95,p.table.z+(g.seat%2?-.31:.31))}
      v.meal.food.visible=bite<=.45;v.meal.food.scale.setScalar(Math.max(.26,1-g.timer/RULES.eatSeconds));
     }else if(v.meal){v.meal.plate.removeFromParent();v.meal=null}
-    updateSale(v.cash,g.sale);
+    updateName(v.nameTag,px,pz,debug);updateSale(v.cash,g.sale);
    }
   }
  }

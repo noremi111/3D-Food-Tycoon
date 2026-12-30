@@ -19,14 +19,20 @@ export function makeBurger(parent){
  for(let i=0;i<5;i++){const a=i*2.4;part(food,Math.cos(a)*.048,.153,Math.sin(a)*.048,.011,.003,.005,0xffe6b1)}
  return {plate,food};
 }
-export function makeGuest(index){
+export function makeGuest(index,staff=false){
  const root=new T.Group(),body=joint(root,0,0,0);
- const skin=[0xf1c39b,0xc98d61,0x93603d,0xe0aa80][index%4],hair=[0x4a2d24,0x362a24,0xc68a42,0x282320,0x985434][index%5],shirt=[0x4d91b9,0xc36859,0x7d9e58,0x9271b5,0xe2ad50,0x417e78][index%6],pants=[0x36485d,0x514b49,0x69716a][index%3];
+ const skin=[0xf1c39b,0xc98d61,0x93603d,0xe0aa80][index%4],hair=[0x4a2d24,0x362a24,0xc68a42,0x282320,0x985434][index%5],shirt=staff?0xf9eed7:[0xb3d4d7,0xd58477,0x9eae80,0xe1c48f,0x446a81,0xd8d0b1][index%6],pants=[0x3e4650,0x51443b,0x77705a][index%3];
+ const look=staff?0:index%5;
  const waist=joint(body,0,.91,0),torso=joint(waist,0,0,0);
  part(torso,0,.19,0,.23,.30,.15,shirt);
  part(torso,0,-.015,0,.18,.12,.13,pants);
  part(torso,0,.435,0,.081,.09,.079,skin,cyl);
- part(torso,0,.36,.115,.065,.09,.04,0xf7e5cd,boxGeo);
+ // Folded collars, neckties, high waistlines, knitwear and jacket lapels.
+ for(const side of [-1,1]){const collar=part(torso,side*.052,.36,.125,.082,.095,.028,0xffefd7,boxGeo);collar.rotation.z=side*.42}
+ if(look===1||look===3){part(torso,0,.29,.154,.038,.17,.025,0x933d36,boxGeo);part(torso,0,.37,.154,.044,.045,.032,0x933d36,boxGeo)}
+ if(look===2){for(const side of [-1,1]){const lapel=part(torso,side*.10,.24,.14,.074,.24,.026,0x876f53,boxGeo);lapel.rotation.z=-side*.16}}
+ part(torso,0,.005,.12,.32,.045,.035,0x60493c,boxGeo);part(torso,0,.005,.146,.065,.048,.025,0xc5ac78,boxGeo);
+ for(let i=0;i<3;i++)part(torso,0,.095+i*.075,.151,.012,.012,.011,0xefe1c7);
  const head=joint(torso,0,.49,0);
  part(head,0,.205,0,.219,.245,.196,skin);
  for(const s of [-1,1])part(head,s*.213,.19,0,.045,.068,.039,skin);
@@ -34,6 +40,14 @@ export function makeGuest(index){
  part(head,-.095,.335,.12,.13,.07,.095,hair);
  if(index%3===0)part(head,0,.14,-.16,.19,.22,.11,hair);
  if(index%3===1)part(head,.12,.39,.025,.13,.092,.13,hair);
+ if(!staff&&look===1){ // Felt fedora
+  part(head,0,.397,0,.29,.025,.25,0x827362,cyl);part(head,0,.49,-.015,.176,.09,.17,0x827362,cyl);part(head,0,.428,-.015,.18,.025,.174,0x483e35,cyl)
+ }else if(!staff&&look===3){ // Pompadour / side part
+  part(head,-.045,.425,.09,.17,.095,.145,hair);part(head,.065,.38,.14,.11,.06,.10,hair)
+ }else if(!staff&&look===4){ // curled bob and period headscarf
+  for(const side of [-1,1])part(head,side*.19,.20,-.065,.085,.15,.13,hair);
+  part(head,0,.39,-.06,.22,.036,.16,0xc64e45);part(head,.17,.42,-.01,.07,.045,.045,0xc64e45)
+ }
  const eyes=[],brows=[];
  for(const s of [-1,1]){
   const eye=joint(head,s*.085,.222,.169);eyes.push(eye);
@@ -48,11 +62,13 @@ export function makeGuest(index){
  if(index%5===2){for(const s of [-1,1]){const frame=part(head,s*.085,.222,.205,.065,.065,.014,0x3c3934,torus);frame.scale.z=.012}part(head,0,.23,.205,.028,.009,.009,0x3c3934,boxGeo)}
  const arms=[],legs=[];
  for(const s of [-1,1]){
-  const upper=joint(torso,s*.225,.33,0);part(upper,0,-.10,0,.092,.16,.09,shirt);
+  const upper=joint(torso,s*.225,.33,0);part(upper,0,-.10,0,.092,.16,.09,shirt);if(look===2||look===1)part(upper,0,-.19,0,.093,.027,.093,0xeee2ca,cyl);
   const fore=joint(upper,0,-.23,0);part(fore,0,-.105,0,.064,.13,.065,skin);part(fore,0,-.23,.006,.077,.089,.065,skin);arms.push({upper,fore,s});
   const thigh=joint(waist,s*.107,-.045,0);part(thigh,0,-.19,0,.10,.23,.105,pants);
-  const shin=joint(thigh,0,-.40,0);part(shin,0,-.15,0,.082,.19,.085,pants);part(shin,0,-.36,.055,.10,.079,.157,0x554a40);legs.push({thigh,shin});
+  const shin=joint(thigh,0,-.40,0);part(shin,0,-.15,0,.082,.19,.085,pants);part(shin,0,-.36,.055,.10,.079,.157,0x3b342e);legs.push({thigh,shin});
  }
+ // A segmented A-line skirt follows the articulated thighs without locking the seated pose.
+ if(!staff&&look===4){for(const leg of legs){part(leg.thigh,0,-.14,0,.155,.19,.15,shirt);part(leg.thigh,0,-.31,0,.15,.085,.16,shirt)}}
  return {root,body,waist,torso,head,eyes,brows,smile,mouth,cheeks,arms,legs,phase:index*1.71};
 }
 const lerp=T.MathUtils.lerp;

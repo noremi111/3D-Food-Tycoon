@@ -8,6 +8,7 @@ on:
       - 'docs/kitchen-effects.js'
       - 'docs/hand-rig.js'
       - 'docs/city-life.js'
+      - 'docs/vehicle-model.js'
       - 'docs/visual-style.js'
       - 'docs/landscape.js'
       - 'docs/competition.js'
@@ -38,6 +39,7 @@ jobs:
           node --input-type=module --check < docs/kitchen-effects.js
           node --input-type=module --check < docs/hand-rig.js
           node --input-type=module --check < docs/city-life.js
+          node --input-type=module --check < docs/vehicle-model.js
           node --input-type=module --check < docs/visual-style.js
           node --input-type=module --check < docs/landscape.js
           node --input-type=module --check < docs/competition.js
@@ -159,6 +161,24 @@ jobs:
               if(createCompetition(c.snapshot()).rivals[0].ingredients!==a.ingredients)throw Error('Inventory save failed');
               return {shopping,bought,returned,sale,cash:a.cash};
             });console.log('Market validated:',shopCheck);
+            const vehicleCheck=await page.evaluate(async()=>{
+              const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+              const {createVehicle,VEHICLES}=await import('/vehicle-model.js?v=13.4');
+              const scene=new T.Scene(),results=[];
+              for(const type of Object.keys(VEHICLES)){
+                const v=createVehicle(scene,type,0x557799),body=v.g.children[0].geometry,b=body.boundingBox;
+                if(v.wheels.length!==4||!body.attributes.position.array.every(Number.isFinite)||!body.attributes.normal.array.every(Number.isFinite)||b.max.z-b.min.z<v.spec.length)throw Error('Invalid vehicle mesh: '+type);
+                const triangles=body.attributes.position.count/3+v.wheels.reduce((n,w)=>n+w.children[0].geometry.attributes.position.count/3,0);
+                if(triangles>4500)throw Error('Vehicle triangle budget exceeded');
+                v.advance(v.spec.r);if(v.wheels.some(w=>Math.abs(w.rotation.x-1)>.0001))throw Error('Wrong rolling radius');
+                v.advance(0,true);if(v.g.children.at(-1).material.color.getHex()!==0xff5845)throw Error('Brake light failed');
+                v.advance(0,false);if(v.g.children.at(-1).material.color.getHex()!==0x9b3735)throw Error('Brake reset failed');
+                const duplicate=createVehicle(scene,type,0x557799);
+                if(duplicate.g.children[0].geometry!==body)throw Error('Vehicle geometry not shared');
+                results.push({type,triangles});
+              }
+              return results;
+            });console.log('Vehicles validated:',vehicleCheck);
             const nameCheck=await page.evaluate(async()=>{
               const {npcName,attachName,updateName,disposeName}=await import('/npc-names.js?v=13.3');
               const {makeGuest,poseGuest}=await import('/guest-model.js?v=8.3');
@@ -251,7 +271,7 @@ jobs:
             await page.locator('#menuNew').tap();
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             await page.locator('#hud').waitFor({state:'visible',timeout:45000});
-            if(await page.locator('#worldStamp').textContent()!=='v0.13.3 · Seed 0')throw Error('New seed stamp incorrect');
+            if(await page.locator('#worldStamp').textContent()!=='v0.13.4 · Seed 0')throw Error('New seed stamp incorrect');
             const chosen=await page.evaluate(async()=>({seed:(await import('/town-layout.js?v=13.1')).TOWN.seed,save:JSON.parse(localStorage.getItem('food-tycoon-browser-v1')).townSeed}));
             if(chosen.seed!==0||chosen.save!==0)throw Error('Selected seed not used or persisted');
             await page.reload({waitUntil:'domcontentloaded'});

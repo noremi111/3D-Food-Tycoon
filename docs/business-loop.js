@@ -31,8 +31,8 @@ export function nextGoal(shop,{owned=false,tables=0,seats=0,decor=0,rack=0,landP
  if(!open)return goal('Verkauf öffnen','home');
  if(shop.tier===0){
   if(shop.served<4)return goal('Erste 4 Burger verkaufen','home',shop.served,4);
-  if(!owned)return shop.cash>=landPrice+OPERATING_RESERVE?goal('Grundstück kaufen','plot'):goal('Für Grundstück sparen',null,shop.cash,landPrice+OPERATING_RESERVE);
-  return shop.cash>=buildPrice+OPERATING_RESERVE?goal('Roadside Diner bauen','plot'):goal('Für Dinerbau sparen',null,shop.cash,buildPrice+OPERATING_RESERVE);
+  if(!owned)return shop.cash>=landPrice+OPERATING_RESERVE?goal('Grundstück kaufen','plot'):goal('Für Grundstück sparen','home',shop.cash,landPrice+OPERATING_RESERVE);
+  return shop.cash>=buildPrice+OPERATING_RESERVE?goal('Roadside Diner bauen','plot'):goal('Für Dinerbau sparen','home',shop.cash,buildPrice+OPERATING_RESERVE);
  }
  if(tables<1)return goal('Einen Tisch bauen','home');
  if(seats<2)return goal('Zwei passende Sitzplätze bauen','home',seats,2);
@@ -40,8 +40,8 @@ export function nextGoal(shop,{owned=false,tables=0,seats=0,decor=0,rack=0,landP
  const desired=2+(shop.tier-1)*2;
  if(tables<desired)return goal('Mehr Tische einrichten','home',tables,desired);
  if(seats<desired*2)return goal('Sitzplätze ausbauen','home',seats,desired*2);
- if(shop.tier<4)return shop.cash>=expandPrice+OPERATING_RESERVE?goal('Diner erweitern','home'):goal('Für nächsten Ausbau sparen',null,shop.cash,expandPrice+OPERATING_RESERVE);
- if(shop.reputation<85)return goal('Ansehen auf 85 steigern',null,Math.round(shop.reputation),85);
- return goal('Grand Diner erfolgreich betreiben')
+ if(shop.tier<4)return shop.cash>=expandPrice+OPERATING_RESERVE?goal('Diner erweitern','home'):goal('Für nächsten Ausbau sparen','home',shop.cash,expandPrice+OPERATING_RESERVE);
+ if(shop.reputation<85)return goal('Ansehen auf 85 steigern','home',Math.round(shop.reputation),85);
+ return goal('Grand Diner erfolgreich betreiben','home')
 }
 export function totals(c){return {cashflow:c.revenue-c.supplies-c.investment,margin:c.revenue-c.sold*5}}

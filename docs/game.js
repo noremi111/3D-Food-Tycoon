@@ -1,20 +1,20 @@
-import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=13.3';
+import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=15';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=8.3';
-import {createKitchenEffects} from './kitchen-effects.js?v=10';
-import {createCityLife} from './city-life.js?v=13.4';
-import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=13.1';
-import {addLandscape} from './landscape.js?v=13.1';
-import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=13.1';
-import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=13.1';
-import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=13.3';
+import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=15';
+import {createKitchenEffects} from './kitchen-effects.js?v=15';
+import {createCityLife} from './city-life.js?v=15';
+import {PAL,createHouse,dinerArchitecture,decorateCounter,disposeVisuals,contactShadow,mat as styleMat} from './visual-style.js?v=15';
+import {addLandscape} from './landscape.js?v=15';
+import {RULES,arrivalSeconds,expandCost,dimensions,CROSSINGS,createCompetition,reputation,review} from './competition.js?v=15';
+import {sideStreets,createRivalBuildings,makeTownMap} from './town-network.js?v=15';
+import {createRivalActors,saleEffect,updateSale} from './rival-actors.js?v=15';
 import {PLOTS,STAND,LAND_PRICE,BUILD_PRICE,createLand,standEatingSpots,localToWorld,worldToLocal,worldBounds,sidewalkPoint} from './land-plots.js?v=13.1';
-import {standShell,createPlotWorld} from './stand-world.js?v=13.1';
-import {createCivicWorld,createPowerGame} from './civic-power.js?v=13.2';
+import {standShell,createPlotWorld} from './stand-world.js?v=15';
+import {createCivicWorld,createPowerGame} from './civic-power.js?v=15';
 import {INGREDIENT_PRICE,fridgeCapacity,restoreIngredients,maxPurchase,purchaseIngredients,takeIngredients} from './supplies.js?v=12';
 import {TOWN,parseSeed,randomSeed} from './town-layout.js?v=13.1';
-import {createSaveStore,ACTIVE_KEY,freshSave} from './save-system.js?v=14';
-const $=id=>document.getElementById(id),GAME_VERSION='0.14.0',DEBUG_KEY='food-tycoon-debug-mode';
+import {createSaveStore,ACTIVE_KEY,freshSave} from './save-system.js?v=15';
+const $=id=>document.getElementById(id),GAME_VERSION='0.15.0',DEBUG_KEY='food-tycoon-debug-mode';
 let debugMode=false,normalNotice='',noticeUntil=0;
 try{debugMode=localStorage.getItem(DEBUG_KEY)==='1'}catch(e){}
 
@@ -51,7 +51,7 @@ addLandscape(scene,block,record,TOWN);
 let initialSave=null;try{initialSave=saves.readActive()}catch(e){saveError='Speicher nicht verfügbar.'}
 const land=createLand(initialSave?.land),competition=createCompetition(initialSave?.rivals,land),rivalBuildings=createRivalBuildings(world,competition.rivals),rivalActors=createRivalActors(scene,competition.rivals);
 const kitchen=createKitchenEffects(scene);
-const state={id:'player',name:'Dein Food-Stand',cash:RULES.startCash,tier:0,plotId:null,served:0,reputation:RULES.startReputation,ingredients:0,held:'',cook:0,ready:false,decor:0,selected:'',notice:'Starte am Food-Stand: Kaufe zuerst Burger-Zutaten im Supermarkt an der Hauptstraße (5 € pro Portion).'};
+const state={id:'player',name:'Dein Roadside Stand',cash:RULES.startCash,tier:0,plotId:null,served:0,reputation:RULES.startReputation,ingredients:0,held:'',cook:0,ready:false,decor:0,selected:'',notice:'Starte am Roadside Stand: Kaufe zuerst Burger-Zutaten im Supermarkt an der Hauptstraße (5 $ pro Portion).'};
 const plots=createPlotWorld(world,land,id=>id==='player'?state:competition.rivals.find(a=>a.id===id));
 const firstPosition=localToWorld(TOWN.starts.player,-.65,-2.30);
 let yaw=TOWN.starts.player.rotation,pitch=0,px=firstPosition.x,pz=firstPosition.z,arrival=3;
@@ -76,12 +76,12 @@ function rebuild(){
  restaurantWalls=[];stations=[];let w=W(),d=D();
  const layout=kitchenLayout();
  const architecture=state.tier===0?shell:dinerArchitecture(shell,w,d,state.tier,(x,z,w,d)=>restaurantWalls.push({x,z,w,d}),layout);
- if(state.tier===0)standShell(shell,'FOOD TYCOON',PAL.teal,(x,z,w,d)=>restaurantWalls.push({x,z,w,d}));
+ if(state.tier===0)standShell(shell,'MAIN STREET',PAL.teal,(x,z,w,d)=>restaurantWalls.push({x,z,w,d}));
  restaurantWalls.push({...layout.fridge});
  station(layout.grill.x,layout.grill.z,layout.grill.w,.96,layout.grill.d,'Grill','grill',0x687976);
  tag(box(shell,layout.grill.x,1.11,layout.grill.z,layout.grill.w,.1,layout.grill.d,0x303d3d),'Grill','grill');
  station(COUNTER.x,COUNTER.z,COUNTER.w,1.0,COUNTER.d,'Bedienungstheke','counter',PAL.darkWood);
- tag(box(shell,COUNTER.x,1.16,COUNTER.z,COUNTER.w+.08,.15,COUNTER.d+.08,0xe7d2ab),'Bedienungstheke','counter');
+ tag(box(shell,COUNTER.x,1.16,COUNTER.z,COUNTER.w+.08,.15,COUNTER.d+.08,0xffeed0),'Bedienungstheke','counter');
  if(state.tier>0)decorateCounter(architecture,COUNTER.x,COUNTER.z,tag);
  for(let i=0;i<5;i++){const m=box(shell,-1.15+i*.55,.56,COUNTER.z+.415,.09,.78,.045,PAL.teal);tag(m,'Bedienungstheke','counter')}
  station(RACK.x,RACK.z,RACK.w,.88,RACK.d,'Burger-Ablage','rack',0x647873);
@@ -118,8 +118,8 @@ function renderNotice(){
  if(n.textContent!==(active||''))n.textContent=active||'';n.hidden=!active;
 }
 function renderStats(){
- $('cash').textContent=state.cash+' €';
- $('detail').textContent=debugMode?(['Food-Stand','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][state.tier]+' · ★ '+Math.round(state.reputation)+'/100 · '+guests.length+' Gäste / '+queue().length+' Schlange / '+guests.filter(g=>['waiting','walkWait'].includes(g.stage)).length+' warten · '+state.served+' verkauft · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+' · '+(state.powered===false?'⚠ Strom AUS':'Strom AN')+(power.hasKit()?' · Ausrüstung':'')+' | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':''))+' · Pos '+px.toFixed(1)+', '+pz.toFixed(1):'★ '+Math.round(state.reputation)+' · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+(state.powered===false?' · ⚠ Kein Strom':'');
+ $('cash').textContent=state.cash+' $';
+ $('detail').textContent=debugMode?(['Roadside Stand','Roadside Diner','Family Diner','Highway Diner','Grand Diner'][state.tier]+' · ★ '+Math.round(state.reputation)+'/100 · '+guests.length+' Gäste / '+queue().length+' Schlange / '+guests.filter(g=>['waiting','walkWait'].includes(g.stage)).length+' warten · '+state.served+' verkauft · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+' · '+(state.powered===false?'⚠ Strom AUS':'Strom AN')+(power.hasKit()?' · Ausrüstung':'')+' | Hand: '+(state.held||'leer')+(state.cook?' · Grill '+Math.ceil(state.cook)+'s':state.ready?' · Grill fertig':''))+' · Pos '+px.toFixed(1)+', '+pz.toFixed(1):'★ '+Math.round(state.reputation)+' · Zutaten '+state.ingredients+'/'+fridgeCapacity(state.tier)+(state.powered===false?' · ⚠ Kein Strom':'');
  renderNotice();
 }
 function setDebugMode(enabled,persist=true){
@@ -142,14 +142,28 @@ function normalTarget(t){
  if(t.type==='market')return 'Zutaten kaufen';
  if(t.type==='powerSocket')return t.label?.split(' · ')[0]||'Stromanschluss';
  if(t.type==='sabotageCrate')return 'Ausrüstung';
- if(t.type==='plot'){const owner=land.owner(t.ref);return owner===null?'Grundstück · '+LAND_PRICE+' €':owner==='player'?(state.tier===0?'Imbiss bauen · '+BUILD_PRICE+' €':'Dein Grundstück'):'Besetzt'}
+ if(t.type==='plot'){const owner=land.owner(t.ref);return owner===null?'Grundstück · '+LAND_PRICE+' $':owner==='player'?(state.tier===0?'Diner bauen · '+BUILD_PRICE+' $':'Dein Grundstück'):'Besetzt'}
  if(t.type==='furniture')return '';
  return t.label||'';
 }
 const prices={table:RULES.table,chair:RULES.chair,plant:RULES.plant},names={table:'Tisch',chair:'Stuhl',plant:'Pflanze'};
 function furnitureModel(kind){let group=new T.Group();
- if(kind==='table'){box(group,0,.78,0,1.08,.10,1.08,PAL.wood);box(group,0,.84,0,1.06,.02,1.06,0xe0b57c);for(let a of [-1,1])for(let b of [-1,1])mesh(group,a*.39,.36,b*.39,.055,.72,.055,PAL.darkWood,cyl);for(const a of [-1,1]){box(group,a*.39,.70,0,.06,.13,.86,PAL.darkWood);box(group,0,.70,a*.39,.86,.13,.06,PAL.darkWood)}}
- if(kind==='chair'){box(group,0,.44,0,.56,.10,.56,PAL.wood);mesh(group,0,.50,0,.26,.055,.26,PAL.teal,sphere);for(let a of [-1,1])for(let b of [-1,1])mesh(group,a*.2,.21,b*.2,.035,.42,.035,PAL.darkWood,cyl);for(const a of [-1,1])mesh(group,a*.21,.76,.25,.036,.62,.036,PAL.darkWood,cyl);box(group,0,.91,.25,.51,.25,.08,PAL.teal)}
+ if(kind==='table'){
+   const edge=box(group,0,.80,0,1.08,.095,1.08,0xc3ced0);edge.material=styleMat(0xc3ced0,'metal');
+   box(group,0,.854,0,1.045,.025,1.045,0xffeed0);
+   const stem=mesh(group,0,.39,0,.095,.73,.095,0xbecbcc,cyl);stem.material=styleMat(0xbecbcc,'metal');
+   const foot=mesh(group,0,.065,0,.34,.10,.34,0xaab7b9,cyl);foot.material=styleMat(0xaab7b9,'metal');
+   // Classic diner tabletop condiments in the middle, away from food placement.
+   mesh(group,-.09,.97,0,.035,.20,.035,0xc84239,cyl);mesh(group,.01,.97,0,.035,.20,.035,0xf0bf50,cyl);
+   box(group,.11,.93,0,.095,.125,.095,0xc3ced0);box(group,.11,.99,0,.067,.018,.07,0xfff4df);
+ }
+ if(kind==='chair'){
+   box(group,0,.44,0,.56,.095,.56,0xc1cccd).material=styleMat(0xc1cccd,'metal');
+   mesh(group,0,.50,0,.275,.065,.265,0xb9413b,sphere);
+   for(const a of [-1,1])for(const b of [-1,1])mesh(group,a*.205,.21,b*.205,.035,.42,.035,0xbac7c8,cyl).material=styleMat(0xbac7c8,'metal');
+   for(const a of [-1,1])mesh(group,a*.21,.74,.25,.036,.60,.036,0xc6d1d1,cyl).material=styleMat(0xc6d1d1,'metal');
+   box(group,0,.90,.25,.51,.26,.10,0xb9413b);box(group,0,.90,.193,.44,.17,.025,0xffeed0);
+ }
  if(kind==='plant'){mesh(group,0,.23,0,.28,.46,.28,0xbd8160,cyl);mesh(group,0,.46,0,.30,.09,.30,0xd49d77,cyl);for(let i=0;i<5;i++){let a=i*2.4;const leaf=mesh(group,Math.cos(a)*.16,.65+(i%2)*.12,Math.sin(a)*.16,.13,.29,.12,[0x54894f,0x79a65e,0x92b86f][i%3],sphere);leaf.rotation.z=Math.sin(a)*.55;leaf.rotation.x=Math.cos(a)*.55}}
  return group;
 }
@@ -236,7 +250,7 @@ function counterAction(){
  state.held='';state.cash+=RULES.burger;state.served++;kitchen.trigger('serve');g.paid=true;g.paidAt=paidSerial++;g.mood='happy';g.sale=2.2;
  const hand=g.rig.arms[0].fore;g.handFood=makeBurger(hand);g.handFood.plate.position.set(0,-.245,.04);g.handFood.plate.scale.setScalar(.85);g.handFood.plate.rotation.x=1.52;
  if(plan)assignSeat(g,plan);else{assignWait(g,wait);if(state.tier===0)g.stage='walkStand'}
- save();if(state.tier===0)return say('Burger verkauft! +35 € – der Gast isst am Stand.',null);say(plan?'Burger verkauft! +35 € – der Gast sucht seinen Sitzplatz.':'Burger verkauft! +35 € – der Gast wartet auf einen freien Tisch.',null);
+ save();if(state.tier===0)return say('Burger verkauft! +35 $ – der Gast isst am Stand.',null);say(plan?'Burger verkauft! +35 $ – der Gast sucht seinen Sitzplatz.':'Burger verkauft! +35 $ – der Gast wartet auf einen freien Tisch.',null);
 }
 function startEating(g){
  if(!g.paid||!g.table)return;g.stage='eat';g.timer=0;g.mood='happy';
@@ -291,7 +305,7 @@ function target(){ray.setFromCamera(center,camera);ray.far=4;const hits=ray.inte
 function placement(allowInvalid=false){ray.setFromCamera(center,camera);if(!ray.ray.intersectPlane(plane,point)||camera.position.distanceTo(point)>5)return null;const local=worldToLocal(playerSite(),point.x,point.z);let x=Math.round(local.x*2)/2,z=Math.round(local.z*2)/2;const playerLocal=worldToLocal(playerSite(),px,pz);
  const valid=state.tier>0&&Math.abs(x)<=W()/2-.7&&z>=-1.8&&z<=D()/2-.65&&!isReserved(x,z,state.selected==='table'?.55:.35)&&Math.hypot(x-playerLocal.x,z-playerLocal.z)>=.85&&!guests.some(g=>distance(g.group.position,{x,z})<.85||(g.waitSpot&&distance(g.waitSpot,{x,z})<.85))&&!furniture.some(f=>Math.hypot(x-f.x,z-f.z)<(f.kind==='table'||state.selected==='table'?.90:.68))&&state.cash>=prices[state.selected];
  return valid||allowInvalid?{x,z,valid}:null}
-function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wähle zuerst ein Möbelstück.','Möbel wählen.');if(state.selected){if(state.tier===0)return say('Möbel kannst du nach dem Bau deines Imbisses platzieren.','Erst Imbiss bauen.');const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.','Kein freier Platz.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.',null);return}
+function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wähle zuerst ein Möbelstück.','Möbel wählen.');if(state.selected){if(state.tier===0)return say('Möbel kannst du nach dem Bau deines Diners platzieren.','Erst Diner bauen.');const p=placement(),k=state.selected;if(!p)return say('Hier ist kein freier Platz. Ziele auf den Boden.','Kein freier Platz.');if(state.cash<prices[k])return say('Nicht genug Geld.');furnish(k,p.x,p.z,true,rotation);select('');save();say('Möbel gekauft.',null);return}
  let t=target();if(!t?.type)return say('Ziele auf einen Gast, ein Gerät, ein Kaufschild oder eine öffentliche Station.',null);
  if(t.type==='plot')return plotAction(t.ref);
  if(t.type==='map')return openTownMap();
@@ -307,8 +321,8 @@ function act(){if(menuOpen)return;if(buildMode&&!state.selected)return say('Wäh
  else if(t.type==='grill'){if(state.held==='Zutaten'&&!state.ready&&!state.cook){kitchen.trigger('grill');state.held='';state.cook=RULES.cookSeconds;save();say('Burger wird gebraten…',null)}else if(state.ready&&!state.held){kitchen.trigger('pickup');state.held='Burger';state.ready=false;save();say('Burger fertig. Gib ihn an der Theke aus.',null)}else say('Grill: Zutaten benötigt oder noch in Arbeit.',state.cook?'Grill läuft.':state.ready?'Hände frei machen.':'Zutaten benötigt.')}
  else say('Gib Burger an der Bedienungstheke aus.',null);
 }
-function plotAction(id){const p=PLOTS.find(p=>p.id===id);if(!p)return;const owner=land.owner(p);if(owner&&owner!=='player')return say('Dieses Grundstück ist bereits vergeben.');if(state.tier>0)return say('Du hast bereits einen festen Imbiss. Weitere Filialen folgen später.','Imbiss vorhanden.');if(!owner){if(land.owned('player'))return say('Du besitzt bereits einen Bauplatz.');if(state.cash<LAND_PRICE)return say('Grundstück kostet '+LAND_PRICE+' €.');if(!confirm('Grundstück '+id.slice(1)+' für '+LAND_PRICE+' € kaufen?'))return;if(land.buy(id,state)){plots.sync();mapBoard.draw();save();say('Grundstück gekauft! Spare '+BUILD_PRICE+' € für den Imbiss.','Grundstück gekauft.')}return}if(state.cash<BUILD_PRICE)return say('Imbissbau kostet '+BUILD_PRICE+' €.');if(guests.some(g=>g.paid&&g.stage!=='leave'))return say('Warte, bis die zahlenden Gäste gegessen haben.','Gäste noch am Essen.');if(!confirm('Für '+BUILD_PRICE+' € einen Imbiss bauen und den Stand umziehen?'))return;const built=land.build(state);if(!built)return;for(const g of [...guests])remove(g);relocatePlayer(built);rebuild();plots.sync();save();say('Dein eigener Imbiss ist eröffnet! Jetzt Tische und Stühle kaufen.','Imbiss eröffnet!')}
-function expand(){if(menuOpen||!buildMode)return;if(state.tier===0)return say('Kaufe zuerst ein freies Grundstück am Schild (300 €) und errichte dort einen Imbiss (500 €).','Grundstück & Imbiss nötig.');if(state.tier===RULES.maxTier)return say('Größte Restaurantstufe erreicht.');const cost=expandCost(state.tier);if(state.cash<cost)return say('Ausbau kostet '+cost+' €.');state.cash-=cost;state.tier++;rebuild();for(const g of guests)if(g.stage==='queue')g.entered=true;save();say('Restaurant erfolgreich erweitert!','Ausbau fertig.')}
+function plotAction(id){const p=PLOTS.find(p=>p.id===id);if(!p)return;const owner=land.owner(p);if(owner&&owner!=='player')return say('Dieses Grundstück ist bereits vergeben.');if(state.tier>0)return say('Du hast bereits einen festen Diner. Weitere Filialen folgen später.','Diner vorhanden.');if(!owner){if(land.owned('player'))return say('Du besitzt bereits einen Bauplatz.');if(state.cash<LAND_PRICE)return say('Grundstück kostet '+LAND_PRICE+' $.');if(!confirm('Grundstück '+id.slice(1)+' für '+LAND_PRICE+' $ kaufen?'))return;if(land.buy(id,state)){plots.sync();mapBoard.draw();save();say('Grundstück gekauft! Spare '+BUILD_PRICE+' $ für den Diner.','Grundstück gekauft.')}return}if(state.cash<BUILD_PRICE)return say('Dinerbau kostet '+BUILD_PRICE+' $.');if(guests.some(g=>g.paid&&g.stage!=='leave'))return say('Warte, bis die zahlenden Gäste gegessen haben.','Gäste noch am Essen.');if(!confirm('Für '+BUILD_PRICE+' $ einen Diner bauen und den Stand umziehen?'))return;const built=land.build(state);if(!built)return;for(const g of [...guests])remove(g);relocatePlayer(built);rebuild();plots.sync();save();say('Dein eigener Diner ist eröffnet! Jetzt Tische und Stühle kaufen.','Diner eröffnet!')}
+function expand(){if(menuOpen||!buildMode)return;if(state.tier===0)return say('Kaufe zuerst ein freies Grundstück am Schild (300 $) und errichte dort einen Diner (500 $).','Grundstück & Diner nötig.');if(state.tier===RULES.maxTier)return say('Größte Restaurantstufe erreicht.');const cost=expandCost(state.tier);if(state.cash<cost)return say('Ausbau kostet '+cost+' $.');state.cash-=cost;state.tier++;rebuild();for(const g of guests)if(g.stage==='queue')g.entered=true;save();say('Restaurant erfolgreich erweitert!','Ausbau fertig.')}
 function collision(x,z){if(Math.abs(x)>TOWN.half||Math.abs(z)>58)return true;const r=.28;return [...walls,...rivalBuildings.bounds(),...[...restaurantWalls,...furniture.map(f=>({x:f.x,z:f.z,w:f.kind==='table'?1.08:.56,d:f.kind==='table'?1.08:.56}))].map(b=>worldBounds(playerSite(),b.x,b.z,b.w,b.d))].some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)}
 function move(dx,dz){if(!collision(px+dx,pz))px+=dx;if(!collision(px,pz+dz))pz+=dz}
 const keys=new Set();let stick={x:0,y:0,id:null},look=null;
@@ -325,16 +339,16 @@ function openMarketMenu(){
  if(document.pointerLockElement===canvas)document.exitPointerLock?.();
  if(!marketOverlay){marketOverlay=document.createElement('div');marketOverlay.id='marketOverlay';marketOverlay.className='marketOverlay';document.body.appendChild(marketOverlay)}
  marketOverlay.hidden=false;
- marketOverlay.innerHTML='<section class="marketCard" role="dialog" aria-modal="true" aria-labelledby="marketTitle"><div class="marketHeading"><div><small>SUPERMARKT · OSTSTRASSE</small><h2 id="marketTitle">Burger-Zutaten</h2></div><strong>5 € / Portion</strong></div><div class="marketStats"><span id="marketStorage"></span><span id="marketCash"></span></div><div class="marketBar"><div id="marketFill"></div></div><p id="marketHint"></p><div class="marketQuantity"><button id="marketMinus" aria-label="Eine Portion weniger">−</button><output id="marketQuantity" aria-live="polite">0</output><button id="marketPlus" aria-label="Eine Portion mehr">+</button><button id="marketMax">Max.</button></div><div class="marketFooter"><button id="marketClose">Zurück</button><button class="primary" id="marketBuy">Kaufen</button></div></section>';
+ marketOverlay.innerHTML='<section class="marketCard" role="dialog" aria-modal="true" aria-labelledby="marketTitle"><div class="marketHeading"><div><small>GROCERY STORE · MAIN STREET</small><h2 id="marketTitle">Burger-Zutaten</h2></div><strong>5 $ / Portion</strong></div><div class="marketStats"><span id="marketStorage"></span><span id="marketCash"></span></div><div class="marketBar"><div id="marketFill"></div></div><p id="marketHint"></p><div class="marketQuantity"><button id="marketMinus" aria-label="Eine Portion weniger">−</button><output id="marketQuantity" aria-live="polite">0</output><button id="marketPlus" aria-label="Eine Portion mehr">+</button><button id="marketMax">Max.</button></div><div class="marketFooter"><button id="marketClose">Zurück</button><button class="primary" id="marketBuy">Kaufen</button></div></section>';
  let qty=maxPurchase(state)>0?1:0;
  const draw=()=>{const cap=fridgeCapacity(state.tier),max=maxPurchase(state);qty=Math.max(max>0?1:0,Math.min(max,qty));
   $('marketStorage').textContent='Kühlschrank: '+state.ingredients+' / '+cap;
-  $('marketCash').textContent='Guthaben: '+state.cash+' €';
+  $('marketCash').textContent='Guthaben: '+state.cash+' $';
   $('marketFill').style.width=(state.ingredients/cap*100)+'%';
   $('marketHint').textContent=max?'Wähle die Anzahl der Burger-Portionen. Freie Plätze: '+(cap-state.ingredients):state.ingredients>=cap?'Dein Kühlschrank ist voll.':'Nicht genug Geld für Zutaten.';
   $('marketQuantity').textContent=qty;
   $('marketMinus').disabled=qty<=1;$('marketPlus').disabled=qty>=max;$('marketMax').disabled=max===0||qty===max;
-  $('marketBuy').disabled=qty===0;$('marketBuy').textContent=qty?'Kaufen · '+(qty*INGREDIENT_PRICE)+' €':'Kaufen';
+  $('marketBuy').disabled=qty===0;$('marketBuy').textContent=qty?'Kaufen · '+(qty*INGREDIENT_PRICE)+' $':'Kaufen';
  };
  $('marketMinus').onclick=()=>{qty--;draw()};$('marketPlus').onclick=()=>{qty++;draw()};$('marketMax').onclick=()=>{qty=maxPurchase(state);draw()};
  $('marketClose').onclick=closeMarketMenu;
@@ -380,7 +394,7 @@ function closeSavePanel(showButtons=true){
 function formatSave(data){
  const date=data.savedAt?new Date(data.savedAt).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'Älterer Spielstand';
  const minutes=Math.floor((data.playedSeconds||0)/60),time=Math.floor(minutes/60)+' h '+(minutes%60)+' min';
- return ['Food-Stand','Mini-Imbiss','Diner','Restaurant','Großrestaurant'][data.tier]+' · '+data.cash.toLocaleString('de-DE')+' € · '+data.served+' Verkäufe · Seed '+data.townSeed+' · '+time+' · '+date
+ return ['Roadside Stand','Roadside Diner','Family Diner','Highway Diner','Grand Diner'][data.tier]+' · '+data.cash.toLocaleString('de-DE')+' $ · '+data.served+' Verkäufe · Seed '+data.townSeed+' · '+time+' · '+date
 }
 function downloadSave(entry){
  try{const blob=new Blob([saves.exportEntry(entry)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='food-tycoon-'+entry.data.townSeed+'-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);setSaveMessage('Sicherungsdatei exportiert.')}

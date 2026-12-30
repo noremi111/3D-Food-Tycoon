@@ -224,8 +224,9 @@ jobs:
             await page.locator('#pauseMenu').tap();
             await page.locator('#debugMode').check();
             await page.locator('#menuPlay').tap();
-            await page.waitForTimeout(300);
-            if(!(await page.locator('#detail').textContent()).includes('Schlange')||!await page.locator('#notice').isVisible())throw Error('Debug stats missing');
+            await page.waitForFunction(()=>document.querySelector('#detail').textContent.includes('Schlange'),null,{timeout:10000});
+            await page.locator('#notice').waitFor({state:'visible',timeout:10000});
+            if(!await page.locator('#debugMode').isChecked())throw Error('Debug preference lost');
             await page.locator('#pauseMenu').tap();
             await page.locator('#debugMode').uncheck();
             await page.locator('#menuPlay').tap();

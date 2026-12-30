@@ -2,7 +2,7 @@ import {TOWN} from './town-layout.js?v=13.1';
 import {npcName,attachName,updateName,disposeName} from './npc-names.js?v=15';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {makeGuest,poseGuest,makeBurger} from './guest-model.js?v=15';
-import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=15';
+import {RULES,dimensions,seatPosition,grillPosition,plantPosition} from './competition.js?v=16';
 import {mat} from './visual-style.js?v=15';
 const cube=new T.BoxGeometry(1,1,1);
 const ball=new T.SphereGeometry(1,8,6);

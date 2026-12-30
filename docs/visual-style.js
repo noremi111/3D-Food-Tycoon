@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 
 // A shared, warm theme-park palette. Geometry is deliberately compact for mobile WebGL.
-export const PAL={sky:0xbadbec,grass:0x89ae70,road:0x59666e,paving:0xc9c1b2,cream:0xf2e5c9,plaster:0xe6cba8,teal:0x488b87,petrol:0x345c60,coral:0xc96a50,wood:0xb38150,darkWood:0x805a3b,metal:0x657a7a,leaf:0x719b52};
+export const PAL={sky:0xb6dce9,grass:0x93af75,road:0x585d60,paving:0xd0c8b7,cream:0xffeed0,plaster:0xe6cba8,teal:0x58aaa5,petrol:0x2d7778,coral:0xd9574c,wood:0xe2d6c3,darkWood:0xa9443e,metal:0xc3ced0,leaf:0x719b52};
 const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,16),plane=new T.PlaneGeometry(1,1);
 const materials=new Map();
 export function mat(c,kind='matte'){
@@ -35,13 +35,15 @@ const roofShape=new T.Shape();roofShape.moveTo(-.5,0);roofShape.lineTo(.5,0);roo
 const gable=new T.ExtrudeGeometry(roofShape,{depth:1,bevelEnabled:false});gable.translate(0,0,-.5);
 export function createHouse(world,x,z,i,block,rotation=null){
  const p=group(world,x,0,z);p.rotation.y=rotation??(z>0?Math.PI:0);
- const w=7.6,d=7.5,h=4.5+(i%3)*1.25,front=d/2;
- const colors=[0xe8c5a1,0xf0deb1,0xb6cbb3,0xd18c73,0xcfc6b7],accents=[0x648f8a,0x9b6552,0x527b86,0x708d57,0x63778c],roof=[0xa7604b,0x6a7478,0x886354][i%3],accent=accents[i%5];
+ const w=7.6,d=7.5,h=3.0+(i%4===0?2.1:0),front=d/2;
+ const colors=[0xf1dfb8,0xf5ebd7,0xaecbc2,0xe5b7a3,0xc8d7dc],accents=[0x648f8a,0x9b6552,0x527b86,0x708d57,0x63778c],roof=[0xa7604b,0x6a7478,0x886354][i%3],accent=accents[i%5];
  part(p,0,h/2,0,w,h,d,colors[i%5]);block(x,z,w,d);
  part(p,0,.24,0,w+.12,.48,d+.12,0xb5aa98);
  part(p,0,h-.14,0,w+.20,.22,d+.20,PAL.cream);
- if(i%3!==1){
-  const rise=1.10+(i%2)*.35;part(p,0,h,0,w,rise,d,colors[i%5],gable);
+ // Painted clapboard siding and a low-pitched roof, characteristic of American postwar homes.
+ for(let y=.62;y<h-.25;y+=.28){part(p,0,y,front+.012,w-.15,.032,.04,0xc8bba6);for(const q of [-1,1])part(p,q*(w/2+.012),y,0,.04,.032,d-.15,0xc8bba6)}
+ if(i%4!==1){
+  const rise=.85+(i%2)*.35;part(p,0,h,0,w,rise,d,colors[i%5],gable);
   for(const s of [-1,1]){const a=part(p,s*w/4,h+rise/2,0,Math.hypot(w/2,rise)+.34,.16,d+.52,roof);a.rotation.z=-s*Math.atan2(rise,w/2);part(p,s*(w/2+.07),h-.015,0,.12,.16,d+.56,0x6d5f53)}
   part(p,0,h+rise+.07,0,.24,.15,d+.56,roof);
   part(p,w*.24,h+rise*.6,-d*.22,.55,1.30,.60,0xb38369);part(p,w*.24,h+rise*.6+.68,-d*.22,.67,.15,.70,PAL.cream);
@@ -87,11 +89,11 @@ function label(p,lines,x,y,z,w,h,bg,fg=0xfff0cc,rotation=0){
 }
 export function disposeVisuals(root){root.traverse(o=>{if(o.userData.ownedVisual){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}if(o.userData.ownedTile){o.material.dispose();o.dispose()}})}
 export function dinerArchitecture(shell,w,d,tier,block,kitchenLayout={grill:{x:-1.3,z:-3.35}}){
- const p=group(shell);const accent=[0,0xb95c42,0x478d89,0x547c63,0x3e6474][tier],front=d/2,back=-d/2,h=3.3;
+ const p=group(shell);const accent=[0,0xcc4e46,0x56a6a2,0xc94a48,0x397d91][tier],front=d/2,back=-d/2,h=3.3;
  // Continuous floor and grouted, instanced tile surface. Original footprint is retained.
  part(p,0,.045,0,w,.13,d,0xa9a092);
  const n=w*d,tiles=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color:0xffffff}),n);let i=0;const o=new T.Object3D();
- for(let x=0;x<w;x++)for(let z=0;z<d;z++){const zz=-d/2+z+.5;o.position.set(-w/2+x+.5,.117,zz);o.scale.set(.978,.018,.978);o.updateMatrix();tiles.setMatrixAt(i,o.matrix);tiles.setColorAt(i++,new T.Color(zz<-2?((x+z)%2?0xd4d8d1:0xe5e8df):((x+z)%2?0xe8dcc4:0xc5cfc4)))}
+ for(let x=0;x<w;x++)for(let z=0;z<d;z++){const zz=-d/2+z+.5;o.position.set(-w/2+x+.5,.117,zz);o.scale.set(.978,.018,.978);o.updateMatrix();tiles.setMatrixAt(i,o.matrix);tiles.setColorAt(i++,new T.Color(zz<-2?((x+z)%2?0xd4d8d1:0xe5e8df):((x+z)%2?0x2f3438:0xfff3dc)))}
  tiles.computeBoundingSphere();tiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true;tiles.userData.ownedTile=true;p.add(tiles);
  part(p,0,h/2,back,w,h,.22,PAL.cream);block(0,back,w,.22);
  part(p,0,.48,back+.12,w,.91,.035,0xaec3b6);
@@ -110,20 +112,24 @@ export function dinerArchitecture(shell,w,d,tier,block,kitchenLayout={grill:{x:-
  part(p,0,3.52,0,w+.55,.16,d+.55,accent);part(p,0,3.66,front,w+.3,.18,.22,PAL.cream);
  for(const s of [-1,1])part(p,s*1.09,1.45,front,.16,2.90,.30,accent);
  part(p,0,2.63,front,2.2,.22,.30,accent);
- const title=['','FOOD TYCOON','FOOD TYCOON DINER','FOOD TYCOON RESTAURANT','FOOD TYCOON GRAND'][tier];
- label(p,[title,tier===1?'BURGER · IMBISS · TAKE AWAY':'KÜCHE · SERVICE · GENUSS'],0,3.05,front+.24,Math.min(w-1,5.9),.77,0x345c54);
+ const title=['','ROADSIDE DINER','FAMILY DINER','HIGHWAY DINER','GRAND DINER'][tier];
+ retroDinerTrim(p,w,d,accent,title);
  // Fabric awning, small entry mat, exterior menu. No props obstruct the entry or paid furniture area.
- const strips=Math.floor((w-.5)/.52);for(let i=0;i<strips;i++){const a=part(p,-(strips-1)*.26+i*.52,2.65,front+.59,.52,.09,1.08,i%2?PAL.cream:accent);a.rotation.x=.16;part(p,-(strips-1)*.26+i*.52,2.54,front+1.10,.52,.17,.07,i%2?PAL.cream:accent)}
+ // Streamlined metal canopy with contrasting stripes.
+ part(p,0,2.60,front+.55,w+.18,.13,1.08,0xffefd4);
+ part(p,0,2.59,front+1.10,w+.24,.20,.09,accent);
+ part(p,0,2.70,front+1.12,w+.27,.04,.09,0xd8e4e6,cube,'metal');
  part(p,0,.027,front+.65,1.9,.05,.9,0x7d8c72);
- label(p,['BURGER','Frisch vom Grill','35 €'],Math.min(w/2-1.2,2.65),1.43,front+.15,1.30,1.03,0x395b50);
+ label(p,['HAMBURGER','Fresh off the grill','$35'],Math.min(w/2-1.2,2.65),1.43,front+.15,1.30,1.03,0x395b50);
  // Ceiling lighting, kitchen backsplash and trim.
  for(const x of [-w*.26,w*.26])for(const z of [-d*.26,d*.23]){part(p,x,3.10,z,.045,.36,.045,0x697b72,cyl);part(p,x,2.94,z,.34,.19,.34,accent,cyl);orb(p,x,2.83,z,.22,.055,.22,0xffe6a8)}
  const light=new T.PointLight(0xffe5b6,9,10,2);light.position.set(0,2.65,-1);p.add(light);
  part(p,0,1.04,back+.15,w-.36,.09,.05,accent);
+ retroWallbox(p,w,d);
  // Wall signage is out of the walkable area; guest furniture remains entirely player-owned.
- label(p,['MENÜ','BURGER   35 €','Frisch zubereitet'],.15,2.59,back+.16,3.2,1.13,0x38594e);
- label(p,['GUTEN APPETIT'],w/2-.16,2.13,1.55,1.52,.62,accent,0xfff0cc,-Math.PI/2);
- label(p,['TAKE AWAY'], -w/2+.16,2.13,1.55,1.52,.62,0x537b70,0xfff0cc,Math.PI/2);
+ label(p,['MENU','HAMBURGER   $35','Fresh from the grill'],.15,2.59,back+.16,3.2,1.13,0x38594e);
+ label(p,['GOOD FOOD'],w/2-.16,2.13,1.55,1.52,.62,accent,0xfff0cc,-Math.PI/2);
+ label(p,['TAKE OUT'], -w/2+.16,2.13,1.55,1.52,.62,0x537b70,0xfff0cc,Math.PI/2);
  // Extractor directly above the existing grill, fixed to kitchen side of room.
  part(p,kitchenLayout.grill.x,2.73,kitchenLayout.grill.z,1.70,.30,1.02,0xb2c1bd,cube,'metal');
  part(p,kitchenLayout.grill.x,2.97,kitchenLayout.grill.z-.06,.47,.30,.40,0x9eaeaa,cube,'metal');
@@ -136,8 +142,36 @@ export function dinerArchitecture(shell,w,d,tier,block,kitchenLayout={grill:{x:-
 export function decorateCounter(p,x,z,tag){
  const front=z+.61;
  for(let i=0;i<6;i++)part(p,x-.70+i*.28,.56,front-.045,.09,.78,.08,PAL.teal);
- const register=part(p,x-.48,1.31,z+.10,.39,.16,.30,0x425653);tag(register,'Serviertheke','counter');
- const screen=part(p,x-.48,1.43,z+.04,.34,.11,.22,0x718f88);tag(screen,'Serviertheke','counter');
+ const register=part(p,x-.48,1.31,z+.10,.42,.20,.34,0xbac7c8,cube,'metal');tag(register,'Serviertheke','counter');
+ const screen=part(p,x-.48,1.48,z+.03,.34,.16,.15,0xecdcb8);tag(screen,'Serviertheke','counter');
+ for(let i=0;i<5;i++)tag(part(p,x-.61+i*.064,1.435,z+.18,.046,.026,.065,0x544341),'Serviertheke','counter');
  for(const [offset,c] of [[.12,0xd66a48],[.35,0xe9bd54]]){const b=part(p,x+offset,1.34,z+.15,.078,.28,.078,c,cyl);tag(b,'Serviertheke','counter');part(p,x+offset,1.51,z+.15,.035,.07,.035,0xf1dfbc,cyl)}
  for(let i=0;i<4;i++)part(p,x+.65,1.22+i*.035,z+.03,.18,.035,.18,0xeee2ca,cyl);
+}
+
+// Shared period design elements; no new obstacles are introduced in the guest area.
+export function retroDinerTrim(p,w,d,accent,title){
+ const front=d/2;
+ for(const y of [.23,.70,2.46,3.25])for(const side of [-1,1]){
+  const f=(w-2.2)/2,xx=side*(f/2+1.1);part(p,xx,y,front+.145,f,.055,.07,0xd6e0e0,cube,'metal');
+  part(p,side*(w/2+.13),y,0,.055,.055,d,0xd6e0e0,cube,'metal');
+ }
+ // Raised marquee with illuminated lettering and a classic starburst motif.
+ part(p,0,3.83,front-.22,Math.min(w-1,5.9),.76,.36,accent);
+ label(p,[title,'HAMBURGERS  ·  OPEN'],0,3.83,front+.02,Math.min(w-1,5.7),.68,0x254d51);
+ const neon=new T.MeshBasicMaterial({color:0xffb36e});
+ for(const yy of [3.47,4.19]){const m=new T.Mesh(cube,neon);m.position.set(0,yy,front+.045);m.scale.set(Math.min(w-1,5.8),.034,.04);p.add(m)}
+ for(const side of [-1,1]){
+  const star=group(p,side*Math.min(w/2-.55,3.55),3.86,front+.04);
+  for(let i=0;i<4;i++){const m=part(star,0,0,0,.035,.68,.035,0xffd489);m.rotation.z=i*Math.PI/4}
+ }
+}
+export function retroWallbox(p,w,d){
+ // Wall-mounted 1950s music selector (decorative; no audio playback).
+ const x=w/2-.14,z=Math.min(d/2-1.0,2.65),g=group(p,x,1.64,z);g.rotation.y=-Math.PI/2;
+ part(g,0,0,0,.48,.64,.18,0xc5d0cf,cube,'metal');
+ part(g,0,.12,.105,.38,.28,.045,0xffe6b5);
+ for(let i=0;i<6;i++)part(g,0,.222-i*.042,.135,.30,.012,.02,0xae6d55);
+ for(let i=0;i<5;i++)part(g,-.15+i*.075,-.12,.13,.046,.045,.04,0xb44b41);
+ label(g,['MUSIC','SELECT-O-MATIC'],0,-.235,.112,.37,.11,0x9f4b43);
 }

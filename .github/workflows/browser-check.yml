@@ -22,6 +22,9 @@ on:
       - 'docs/supplies.js'
       - '.github/workflows/browser-check.yml'
   workflow_dispatch:
+concurrency:
+  group: browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -269,10 +272,11 @@ jobs:
             await page.locator('#pauseMenu').tap();
             await page.locator('#seedInput').fill('0');
             page.once('dialog',d=>d.accept());
-            await page.locator('#menuNew').tap();
+            await Promise.all([page.waitForURL(u=>u.searchParams.get('seed')==='0',{timeout:45000}),page.locator('#menuNew').tap()]);
             await page.locator('#loading[hidden]').waitFor({state:'attached',timeout:45000});
             await page.locator('#hud').waitFor({state:'visible',timeout:45000});
-            if(await page.locator('#worldStamp').textContent()!=='v0.13.4 · Seed 0')throw Error('New seed stamp incorrect');
+            if(await page.locator('#mainMenu').isVisible())throw Error('New game returned to menu');
+            if(await page.locator('#worldStamp').textContent()!=='v0.13.5 · Seed 0')throw Error('New seed stamp incorrect');
             const chosen=await page.evaluate(async()=>({seed:(await import('/town-layout.js?v=13.1')).TOWN.seed,save:JSON.parse(localStorage.getItem('food-tycoon-browser-v1')).townSeed}));
             if(chosen.seed!==0||chosen.save!==0)throw Error('Selected seed not used or persisted');
             await page.reload({waitUntil:'domcontentloaded'});

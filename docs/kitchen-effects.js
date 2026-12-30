@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {makeBurger} from './guest-model.js?v=8.3';
+import {makeBurger} from './guest-model.js?v=15';
 import {buildHand,poseHand} from './hand-rig.js?v=8.5';
 const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,12,8),cyl=new T.CylinderGeometry(1,1,1,14);
 const materials=new Map();
@@ -21,13 +21,13 @@ export function createKitchenEffects(scene){
   root=group(shell);steam=[];timerKey='';
   const fridge=group(root,layout.fridge.x,.11,layout.fridge.z);if(layout.stand)fridge.scale.set(.62,.60,.66);
   // Open-front cabinet with shelves; hinged door remains raycastable.
-  part(fridge,0,1,-.48,1.25,2,.09,0xb4c7c9);
-  for(const s of [-1,1])part(fridge,s*.585,1,0,.08,2,1.05,0xc1d0d0);
+  part(fridge,0,1,-.48,1.25,2,.09,0x8db5b2);
+  for(const s of [-1,1])part(fridge,s*.585,1,0,.08,2,1.05,0xb4d5cc);
   for(const y of [.04,.54,1.02,1.48,1.96])part(fridge,0,y,0,1.15,.07,1.02,0xdbe5df);
   for(let i=0;i<4;i++){part(fridge,-.36+i*.22,.64,-.10,.08,.15,.08,i%2?0xf0cd75:0xd08b53,cyl);part(fridge,-.36+i*.22,1.1,-.06,.09,.04,.10,i%2?0x84aa54:0xbb6753,ball)}
   door=group(fridge,-.625,0,.54);
-  part(door,.625,1,0,1.25,2,.085,0xb0c3c6);
-  part(door,1.11,1.30,.075,.075,.37,.075,0x53676e);
+  part(door,.625,1,0,1.25,2,.085,0xa7cec5);
+  part(door,.88,1.33,.075,.45,.075,.08,0xd6dedc);part(door,1.09,1.33,.045,.065,.09,.13,0xa4b2b4);
   part(door,.625,1.42,.05,1.16,.025,.025,0x81999b);
   fridge.traverse(o=>{if(o.isMesh)o.userData={label:'Kühlschrank',type:'fridge'}});
   const grill=group(root,layout.grill.x,1.165,layout.grill.z);if(layout.stand)grill.scale.set(.63,.85,.64);

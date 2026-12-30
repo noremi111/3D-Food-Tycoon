@@ -1,3 +1,4 @@
+import {normalizeLoop} from './business-loop.js?v=16';
 // Versioned local save manager. Keep the legacy active key for world generation.
 export const ACTIVE_KEY='food-tycoon-browser-v1',BACKUP_KEY=ACTIVE_KEY+'-backup',PREVIOUS_KEY=ACTIVE_KEY+'-previous',SLOT_COUNT=5;
 export const slotKey=i=>{if(!Number.isInteger(i)||i<1||i>SLOT_COUNT)throw Error('Ungültiger Speicherplatz.');return ACTIVE_KEY+'-slot-'+i};
@@ -27,9 +28,9 @@ export function validateSave(input){
   shops[id]={powered:a.powered!==false,grudge,shield:number(a.shield,0,35,0)}
  }
  const pos=input.position,position=object(pos)&&finite(pos.x,-108,108)&&finite(pos.z,-58,58)&&finite(pos.yaw,-1e9,1e9)&&finite(pos.pitch,-1.35,1.35)?{x:pos.x,z:pos.z,yaw:pos.yaw,pitch:pos.pitch}:null;
- return {v:1,townSeed:seed,cash:input.cash,tier:input.tier,ingredients:Math.floor(number(input.ingredients,0,input.tier===0?4:15,0)),held:['Zutaten','Burger'].includes(input.held)?input.held:'',cook:number(input.cook,0,5,0),ready:input.cook>0?false:input.ready===true,served:Math.floor(number(input.served,0,1e9,0)),reputation:number(input.reputation,0,100,50),storedFood:Math.floor(number(input.storedFood,0,3,0)),land,rivals,power:{kit:input.power?.kit===true,cooldown:number(input.power?.cooldown,0,90,0),shops},furniture,position,playedSeconds:number(input.playedSeconds,0,1e10,0),savedAt:number(input.savedAt,0,8.64e15,0),gameVersion:typeof input.gameVersion==='string'?input.gameVersion.slice(0,30):'Altversion'}
+ return {v:1,townSeed:seed,cash:input.cash,tier:input.tier,business:normalizeLoop(input.business,input.tier),ingredients:Math.floor(number(input.ingredients,0,input.tier===0?4:15,0)),held:['Zutaten','Burger'].includes(input.held)?input.held:'',cook:number(input.cook,0,5,0),ready:input.cook>0?false:input.ready===true,served:Math.floor(number(input.served,0,1e9,0)),reputation:number(input.reputation,0,100,50),storedFood:Math.floor(number(input.storedFood,0,3,0)),land,rivals,power:{kit:input.power?.kit===true,cooldown:number(input.power?.cooldown,0,90,0),shops},furniture,position,playedSeconds:number(input.playedSeconds,0,1e10,0),savedAt:number(input.savedAt,0,8.64e15,0),gameVersion:typeof input.gameVersion==='string'?input.gameVersion.slice(0,30):'Altversion'}
 }
-export function freshSave(seed){return validateSave({v:1,townSeed:seed,cash:200,tier:0,furniture:[],savedAt:Date.now(),gameVersion:'0.15.0'})}
+export function freshSave(seed){return validateSave({v:1,townSeed:seed,cash:200,tier:0,furniture:[],savedAt:Date.now(),gameVersion:'0.16.0'})}
 function decode(raw){if(raw==null)return null;try{return validateSave(parse(raw))}catch(e){return null}}
 const label=s=>String(s||'').trim().slice(0,60);
 function envelope(data,name){return {format:'3D-Food-Tycoon',schema:1,name:label(name)||'Spielstand',data:validateSave(data)}}

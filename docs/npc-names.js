@@ -24,7 +24,7 @@ export function attachName(rig,name,owner=false){
  const material=new T.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,toneMapped:false});
  const sprite=new T.Sprite(material);const h=.235;
  sprite.scale.set(Math.min(1.75,h*canvas.width/height),h,1);
- sprite.position.set(0,owner?.73:.60,0);
+ sprite.position.set(0,.73,0);
  sprite.name='NPC: '+name;sprite.userData.npcName=name;
  rig.head.add(sprite);rig.root.userData.npcName=name;
  return sprite

@@ -27,7 +27,7 @@ export function createCompetition(saved,land=createLand(null)){
  return a});
  const capacity=a=>Math.min(a.seats,a.tables*2);
  const total=a=>a.customers.filter(g=>g.stage!=='leave').length;
- function canEnter(a){return a.powered!==false&&!a.excursion&&!a.relocating&&(a.ingredients>0||a.stock>0||a.cook>0)&&a.queue.length<RULES.queue&&total(a)<RULES.guests}
+ function canEnter(a){return a.powered!==false&&!a.excursion&&!a.relocating&&(a.ingredients>0||a.stock>0||a.cook>0)&&a.queue.length<Math.min(RULES.queue,a.ingredients+a.stock+(a.cook>0?1:0))&&total(a)<RULES.guests}
  function arrive(a){if(!canEnter(a))return false;
  const d=dimensions(a.tier).d,g={id:++a.serial,x:0,z:a.tier>0&&land.owned(a.id)?sidewalkPoint(land.owned(a.id)):sidewalkPoint(TOWN.starts[a.id]),angle:Math.PI,stage:'queue',ordered:false,patience:RULES.patience,wait:0,paid:false,walk:true,entered:false,seat:-1,time:0,sale:0,route:[],mood:'neutral'};
  a.customers.push(g);a.queue.push(g);a.arrivals++;return true}
@@ -49,7 +49,7 @@ export function createCompetition(saved,land=createLand(null)){
    }else if(g.stage==='walkSeat'||g.stage==='walkWait'||g.stage==='walkStand'||g.stage==='leave'){
     if(g.stage==='walkWait')g.wait+=dt;
     if(follow(g,dt,1.35)){if(g.stage==='leave')g.stage='gone';else if(g.stage==='walkWait')g.stage='waiting';else if(g.stage==='walkStand'){g.stage='eatStand';g.timer=0;g.walk=false}else{g.stage='sit';g.timer=0}}
-   }else if(g.stage==='waiting'){g.wait+=dt;g.walk=false}
+   }else if(g.stage==='waiting'){g.wait+=dt;g.walk=false;if(g.wait>=90){g.stage='eatStand';g.timer=0}}
    else if(g.stage==='sit'){g.timer+=dt;g.angle=seatPosition(g.seat).angle;if(g.timer>=.8){g.stage='eat';g.timer=0}}
    else if(g.stage==='eatStand'){g.timer+=dt;if(g.timer>=RULES.eatSeconds){review(a,'meal',g.wait);leave(a,g)}}
    else if(g.stage==='eat'){g.timer+=dt;if(g.timer>=RULES.eatSeconds){review(a,'meal',g.wait);g.stage='stand';g.timer=0}}
@@ -84,7 +84,7 @@ export function createCompetition(saved,land=createLand(null)){
   if(t.kind==='serve'&&g?.id===t.guest&&g.ordered&&a.stock>0){
    const seat=a.tier===0?-1:freeSeat(a),wait=a.tier===0?standSpot(a,g):seat<0?waitSpot(a,g):null;
    if(seat>=0||wait){a.stock--;a.queue.shift();a.cash+=RULES.burger;a.served++;g.paid=true;g.sale=2.2;g.mood='happy';
-    if(seat>=0)assignSeat(a,g,seat);else{g.waitSpot=wait;g.stage=a.tier===0?'walkStand':'walkWait';g.route=[point(0,wait.z),wait]}}
+    if(seat>=0)assignSeat(a,g,seat);else{g.waitSpot=wait;g.stage=a.tier===0||capacity(a)===0?'walkStand':'walkWait';g.route=[point(0,wait.z),wait]}}
   }
   if(t.kind==='build'&&a.cash>=t.plan.cost){a.cash-=t.plan.cost;const k=t.plan.kind;if(k==='table')a.tables++;else if(k==='chair')a.seats++;else if(k==='plant')a.decor++;else a.tier++}
  }

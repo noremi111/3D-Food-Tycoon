@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import {localToWorld,worldToLocal,worldBounds} from './land-plots.js?v=13.1';
 import {TOWN} from './town-layout.js?v=13.1';
-import {dimensions} from './competition.js?v=13.1';
+import {dimensions} from './competition.js?v=15';
 import {maxPurchase,purchaseIngredients} from './supplies.js?v=12';
 export const HALL=TOWN.services.hall, GENERATOR=TOWN.generator;
 const IDS=['player','dock','express'], COLORS=[0x4ab781,0x5698db,0xd66a50];
@@ -121,7 +121,7 @@ export function createPowerGame(shops,civic,location,collision,saved,notify,save
  }
  function goHome(a){
   const e=a.excursion,w=a.worker,site=location(a);
-  e.phase='home';e.label=e.kind==='shop'?'Mit Zutaten zum Imbiss':'Zurück zum Imbiss';e.action=0;e.retry=0;
+  e.phase='home';e.label=e.kind==='shop'?'Mit Zutaten zum Diner':'Zurück zum Diner';e.action=0;e.retry=0;
   // Prefer the previous workstation; use a clear kitchen aisle position if it is blocked.
   const candidates=[e.home,...[[-1.95,-2.15],[0,-2.25],[-1.95,.3],[0,dimensions(a.tier).d/2-.65]].map(([x,z])=>localToWorld(site,x,z))];
   for(const point of candidates){if(!collision(point.x,point.z)&&moveTo(a,point,e.label))return}
